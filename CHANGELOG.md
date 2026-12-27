@@ -6,6 +6,28 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+Stage 4 of 4: custom trackers, links, weekly review, widget and steps.
+
+### Added
+- **Custom trackers:** track anything of your own as a number with a unit or as yes / no,
+  with today's value, the last seven days, 30-day totals and a card on Home.
+- **Links between items:** connect a transaction, task, project, investment or gym session
+  to any other. A link shows on both items; a project adds up its linked expenses.
+- **Weekly review:** one screen for a week (Sunday to Saturday) across every section,
+  compared with the week before, with an optional reminder on Sunday morning.
+- **Home-screen widget:** this budget month's spending, what is due today, and buttons
+  that open the app on "new expense" or "new task".
+- **Steps from Health Connect:** today's and this week's steps in Fitness, on Home and in
+  the weekly review. Read-only, and only after you connect it.
+- Tapping a SIP, maturity or weekly review notification opens the matching screen.
+- CSV export now also writes tracker entries.
+
+### Changed
+- The database is now version 4. Existing data is kept when updating.
+- New sections get their Home card automatically after an update.
+
 ## [0.3.0] - 2026-12-28
 
 Stage 3 of 4: Investments and Projects.
@@ -68,7 +90,8 @@ First version (stage 1 of 4).
 - **Backup:** weekly backup to a chosen folder, optional password encryption (AES-256),
   restore, and CSV export.
 
-[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/manjit-baishya-datascience/Track-Life/releases/tag/v0.1.0

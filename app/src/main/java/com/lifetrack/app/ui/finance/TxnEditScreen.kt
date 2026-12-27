@@ -1,5 +1,7 @@
 package com.lifetrack.app.ui.finance
 
+import com.lifetrack.app.data.LinkType
+import com.lifetrack.app.ui.links.LinksBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -203,6 +205,7 @@ fun TxnEditScreen(id: String?, startType: String?, startPerson: String?, nav: Na
 
         item { Field(note, { note = it }, "Note (optional)") }
         if (problem != null) item { Text(problem, color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
+        if (existing != null) item { LinksBlock(LinkType.TXN, existing.id, nav) }
         item { BigButton("Save", color = Lt.Finance, enabled = problem == null, onClick = ::save) }
     }
 

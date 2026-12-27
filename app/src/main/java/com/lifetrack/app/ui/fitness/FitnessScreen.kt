@@ -1,5 +1,12 @@
 package com.lifetrack.app.ui.fitness
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.PermissionController
+import com.lifetrack.app.health.Health
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -121,6 +128,7 @@ fun FitnessScreen(nav: NavController) {
                         }
                     }
                 }
+                item { StepsRow() }
                 val open = workouts.filter { it.finishedAt == null }
                 items(open.size, key = { "open" + open[it].id }) { i ->
                     val w = open[i]
@@ -232,5 +240,68 @@ private fun ExerciseDialog(e: Exercise?, onDismiss: () -> Unit, onSave: (String,
     ) {
         Field(name, { name = it }, "Name")
         Choices(muscleGroups, muscle, { it }, color = Lt.Fitness) { muscle = it }
+    }
+}
+
+/**
+ * Steps from Health Connect: a button to connect while it is off, today's and this week's
+ * steps once it is on.
+ */
+@Composable
+private fun StepsRow() {
+    val app = app()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by app.store.settings.collectAsStateWithLifecycle()
+    val steps by app.store.steps.collectAsStateWithLifecycle()
+    var message by remember { mutableStateOf<String?>(null) }
+    val on = settings?.healthOn == true
+
+    fun sync() = scope.launch {
+        message = Health.sync(app).fold({ null }, { it.message ?: "Could not read steps" })
+    }
+    val ask = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        if (granted.containsAll(Health.permissions)) {
+            app.io { app.prefs.update { it.copy(healthOn = true) } }
+            sync()
+        } else {
+            message = "Permission to read steps was not given"
+        }
+    }
+    // Fetch fresh numbers each time the Fitness tab is opened.
+    LaunchedEffect(on) { if (on) sync() }
+
+    when {
+        !Health.available(context) -> RowCard("Steps", subtitle = "Needs the Health Connect app, which is not on this phone (or needs an update)")
+        !on -> RowCard("Steps", subtitle = message ?: "Read your daily steps from Health Connect") {
+            Pill("Connect", idle = Lt.Fitness, idleInk = Lt.Ink, onClick = { ask.launch(Health.permissions) })
+        }
+        else -> {
+            val today = today()
+            val from = FitnessOps.weekStart(today)
+            val todaySteps = steps.firstOrNull { it.date == today }?.steps ?: 0
+            val week = steps.filter { it.date >= from }.sumOf { it.steps }
+            RowCard("%,d steps today".format(todaySteps), subtitle = message ?: "%,d this week · from Health Connect".format(week)) {
+                Pill("Refresh", onClick = { sync() })
+            }
+        }
+    }
+}
+
+/** Shown when Health Connect asks why the app wants to read steps. */
+@Composable
+fun HealthInfoScreen(back: () -> Unit) {
+    Screen("Steps and your privacy", onBack = back, bottomSpace = 40.dp) {
+        item {
+            BigCard(Lt.Fitness) {
+                Text("What Life Track does with Health Connect", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(10.dp))
+                Text("It reads your daily step count, and nothing else, to show it in the Fitness tab, on the Home card and in the weekly review.", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("It never writes to Health Connect. The steps stay on this phone: Life Track has no internet access.", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("You can stop it at any time under More, Settings, or in the Health Connect app.", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }

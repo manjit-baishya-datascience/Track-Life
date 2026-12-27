@@ -22,6 +22,7 @@ import androidx.navigation.NavController
 import com.lifetrack.app.data.FitnessOps
 import com.lifetrack.app.data.InvestOps
 import com.lifetrack.app.data.Sections
+import com.lifetrack.app.data.TrackerOps
 import com.lifetrack.app.data.TaskKind
 import com.lifetrack.app.data.TxnType
 import com.lifetrack.app.data.balances
@@ -80,6 +81,7 @@ fun HomeScreen(nav: NavController) {
                     Sections.FITNESS -> FitnessCard { nav.tab(Routes.FITNESS) }
                     Sections.INVESTMENTS -> InvestmentsCard { nav.navigate(Routes.INVESTMENTS) }
                     Sections.PROJECTS -> ProjectsCard { nav.navigate(Routes.PROJECTS) }
+                    Sections.TRACKERS -> TrackersCard { nav.navigate(Routes.TRACKERS) }
                 }
             }
         }
@@ -159,6 +161,9 @@ private fun FitnessCard(onOpen: () -> Unit) {
     val st = app().store
     val workouts by st.workouts.collectAsStateWithLifecycle()
     val walks by st.walks.collectAsStateWithLifecycle()
+    val steps by st.steps.collectAsStateWithLifecycle()
+    val settings by st.settings.collectAsStateWithLifecycle()
+    val stepsToday = steps.firstOrNull { it.date == today() }?.steps ?: 0
     val from = FitnessOps.weekStart(today())
     val sessions = workouts.count { it.date >= from }
     val weekWalks = walks.filter { it.date >= from }
@@ -180,6 +185,7 @@ private fun FitnessCard(onOpen: () -> Unit) {
                 },
                 idle = Color.White, idleInk = Lt.Ink,
             )
+            if (settings?.healthOn == true) Pill("%,d steps today".format(stepsToday), idle = Color.White, idleInk = Lt.Ink)
             if (workouts.any { it.finishedAt == null }) Pill("Session in progress", idle = Lt.Ink, idleInk = Color.White)
         }
     }
@@ -248,6 +254,31 @@ private fun ProjectsCard(onOpen: () -> Unit) {
                     idle = if (late) Lt.Ink else Color.White, idleInk = if (late) Color.White else Lt.Ink,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TrackersCard(onOpen: () -> Unit) {
+    val st = app().store
+    val trackers by st.trackers.collectAsStateWithLifecycle()
+    val entries by st.trackerEntries.collectAsStateWithLifecycle()
+    val today = today()
+
+    BigCard(Lt.Cream, onClick = onOpen) {
+        CardHeader("Trackers", onOpen)
+        Spacer(Modifier.height(20.dp))
+        if (trackers.isEmpty()) {
+            Text("Track anything of your own", style = MaterialTheme.typography.headlineMedium)
+        } else {
+            Text("Today", style = MaterialTheme.typography.bodyMedium)
+            trackers.take(4).forEach { t ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(t.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(TrackerOps.describe(t, entries, today, today), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            if (trackers.size > 4) Text("and ${trackers.size - 4} more", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

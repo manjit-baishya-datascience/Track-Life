@@ -68,6 +68,7 @@ import com.lifetrack.app.ui.finance.PeopleScreen
 import com.lifetrack.app.ui.finance.TxnEditScreen
 import com.lifetrack.app.ui.finance.TxnListScreen
 import com.lifetrack.app.ui.fitness.FitnessScreen
+import com.lifetrack.app.ui.fitness.HealthInfoScreen
 import com.lifetrack.app.ui.fitness.RoutineEditScreen
 import com.lifetrack.app.ui.fitness.StartWorkoutScreen
 import com.lifetrack.app.ui.fitness.WalkEditScreen
@@ -82,6 +83,9 @@ import com.lifetrack.app.ui.more.MoreScreen
 import com.lifetrack.app.ui.more.SettingsScreen
 import com.lifetrack.app.ui.projects.ProjectScreen
 import com.lifetrack.app.ui.projects.ProjectsScreen
+import com.lifetrack.app.ui.review.ReviewScreen
+import com.lifetrack.app.ui.trackers.TrackerScreen
+import com.lifetrack.app.ui.trackers.TrackersScreen
 import com.lifetrack.app.ui.theme.Lt
 
 /** Names of all screens. "txn?id=..." means the screen can receive extra information. */
@@ -105,6 +109,9 @@ object Routes {
     const val START_WORKOUT = "startWorkout"
     const val INVESTMENTS = "investments"
     const val PROJECTS = "projects"
+    const val TRACKERS = "trackers"
+    const val REVIEW = "review"
+    const val HEALTH_INFO = "healthInfo"
 
     private fun withQuery(base: String, vararg parts: String?): String {
         val q = parts.filterNotNull()
@@ -120,6 +127,7 @@ object Routes {
 
     fun investment(id: String) = "investment/$id"
     fun project(id: String) = "project/$id"
+    fun tracker(id: String) = "tracker/$id"
 
     fun workout(id: String) = "workout/$id"
     fun routine(id: String? = null) = "routine" + (id?.let { "?id=$it" } ?: "")
@@ -163,11 +171,11 @@ private fun NavGraphBuilder.screens(nav: NavController) {
     composable(Routes.PEOPLE) { PeopleScreen(nav) }
 
     composable("task?id={id}&kind={kind}&project={project}", arguments = listOf(optional("id"), optional("kind"), optional("project"))) {
-        TaskEditScreen(it.arguments?.getString("id"), it.arguments?.getString("kind"), back, it.arguments?.getString("project"))
+        TaskEditScreen(it.arguments?.getString("id"), it.arguments?.getString("kind"), back, it.arguments?.getString("project"), nav)
     }
 
     composable(Routes.INVESTMENTS) { InvestmentsScreen(nav) }
-    composable("investment/{id}") { InvestmentScreen(it.arguments?.getString("id") ?: "", back) }
+    composable("investment/{id}") { InvestmentScreen(it.arguments?.getString("id") ?: "", nav) }
     composable(Routes.PROJECTS) { ProjectsScreen(nav) }
     composable("project/{id}") { ProjectScreen(it.arguments?.getString("id") ?: "", nav) }
 
@@ -180,6 +188,11 @@ private fun NavGraphBuilder.screens(nav: NavController) {
         WalkEditScreen(it.arguments?.getString("id"), back)
     }
 
+    composable(Routes.TRACKERS) { TrackersScreen(nav) }
+    composable("tracker/{id}") { TrackerScreen(it.arguments?.getString("id") ?: "", back) }
+    composable(Routes.REVIEW) { ReviewScreen(back) }
+    composable(Routes.HEALTH_INFO) { HealthInfoScreen(back) }
+
     composable(Routes.SETTINGS) { SettingsScreen(nav) }
     composable(Routes.BACKUP) { BackupScreen(back) }
     composable(Routes.HOME_CARDS) { HomeCardsScreen(back) }
@@ -189,9 +202,19 @@ private fun NavGraphBuilder.screens(nav: NavController) {
     }
 }
 
+/**
+ * [openRoute] is a screen to jump to straight away, set when the app is opened from the
+ * widget or a notification. [onOpened] is called once that has happened.
+ */
 @Composable
-fun AppNav() {
+fun AppNav(openRoute: String? = null, onOpened: () -> Unit = {}) {
     val nav = rememberNavController()
+    LaunchedEffect(openRoute) {
+        if (openRoute != null) {
+            if (openRoute in Routes.tabs) nav.tab(openRoute) else nav.navigate(openRoute) { launchSingleTop = true }
+            onOpened()
+        }
+    }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     var addOpen by remember { mutableStateOf(false) }

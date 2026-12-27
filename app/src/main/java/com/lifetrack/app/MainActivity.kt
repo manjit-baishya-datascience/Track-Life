@@ -1,5 +1,8 @@
 package com.lifetrack.app
 
+import android.content.Intent
+import com.lifetrack.app.ui.Routes
+import com.lifetrack.app.widget.TodayWidget
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.SystemClock
@@ -41,11 +44,28 @@ class MainActivity : FragmentActivity() {
     private var locked by mutableStateOf(true)
     private var leftAt = 0L
 
+    /** A screen to open straight away: set by the widget's buttons and by notifications. */
+    private var openRoute by mutableStateOf<String?>(null)
+
+    private fun readRoute(intent: Intent?) {
+        openRoute = when (intent?.action) {
+            // Health Connect asks the app to explain why it reads steps.
+            "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE", "android.intent.action.VIEW_PERMISSION_USAGE" -> Routes.HEALTH_INFO
+            else -> intent?.getStringExtra(TodayWidget.EXTRA_ROUTE)
+        } ?: openRoute
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readRoute(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val dark = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
         val app = application as App
+        if (savedInstanceState == null) readRoute(intent)
         setContent {
             LifeTrackTheme {
                 val settings by app.store.settings.collectAsStateWithLifecycle()
@@ -56,7 +76,7 @@ class MainActivity : FragmentActivity() {
                         s.appLock && locked -> LockScreen(onUnlock = ::unlock)
                         else -> CompositionLocalProvider(
                             LocalHideAmounts provides (s.hideAmounts && !app.revealed)
-                        ) { AppNav() }
+                        ) { AppNav(openRoute) { openRoute = null } }
                     }
                 }
             }

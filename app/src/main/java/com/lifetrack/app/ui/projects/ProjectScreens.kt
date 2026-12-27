@@ -1,5 +1,10 @@
 package com.lifetrack.app.ui.projects
 
+import com.lifetrack.app.data.LinkOps
+import com.lifetrack.app.data.LinkType
+import com.lifetrack.app.data.TxnType
+import com.lifetrack.app.ui.components.money
+import com.lifetrack.app.ui.links.LinksBlock
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -128,6 +133,10 @@ fun ProjectScreen(id: String, nav: NavController) {
     val open = tasks.filter { !it.done }.sortedBy { it.dueDate ?: Long.MAX_VALUE }
     val done = tasks.filter { it.done }
     val today = today()
+    val links by app.store.links.collectAsStateWithLifecycle()
+    val txns by app.store.txns.collectAsStateWithLifecycle()
+    val linkedTxns = LinkOps.linkedIds(links, LinkType.PROJECT, id, LinkType.TXN)
+    val spent = txns.filter { it.id in linkedTxns && it.type == TxnType.EXPENSE }.sumOf { it.amount }
 
     var name by remember(id) { mutableStateOf(p.name) }
     var notes by remember(id) { mutableStateOf(p.notes) }
@@ -156,6 +165,11 @@ fun ProjectScreen(id: String, nav: NavController) {
                 if (tasks.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Bar(done.size / tasks.size.toFloat())
+                }
+                // Expenses linked to this project add up to what it has cost so far.
+                if (spent > 0) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("Spent ${money(spent)} on this project", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -188,6 +202,7 @@ fun ProjectScreen(id: String, nav: NavController) {
             }
         }
 
+        item { LinksBlock(LinkType.PROJECT, id, nav) }
         item { Label("Notes") }
         item { Field(notes, { notes = it; change { p -> p.copy(notes = it) } }, "Anything worth remembering", singleLine = false) }
         item { SwitchRow("Finished", p.done, subtitle = "Moves the project to the Finished list") { on -> change { it.copy(done = on) } } }

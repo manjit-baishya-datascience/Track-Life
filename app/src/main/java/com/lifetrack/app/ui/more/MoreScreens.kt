@@ -51,18 +51,13 @@ fun MoreScreen(nav: NavController) {
         item { Label("Sections") }
         item { RowCard("Investments", subtitle = "Funds, SIP plans, dividends, maturity dates", onClick = { nav.navigate(Routes.INVESTMENTS) }) }
         item { RowCard("Projects", subtitle = "Goals with their own tasks, notes and deadline", onClick = { nav.navigate(Routes.PROJECTS) }) }
+        item { RowCard("Trackers", subtitle = "Your own things to track: numbers or yes / no", onClick = { nav.navigate(Routes.TRACKERS) }) }
+        item { RowCard("Weekly review", subtitle = "How the week went, across every section", onClick = { nav.navigate(Routes.REVIEW) }) }
         item { Label("App") }
         item { RowCard("Settings", subtitle = "App lock, hidden amounts, reminders, budget month", onClick = { nav.navigate(Routes.SETTINGS) }) }
         item { RowCard("Backup and export", subtitle = "Weekly backup, restore, CSV for Excel", onClick = { nav.navigate(Routes.BACKUP) }) }
         item { RowCard("Home cards", subtitle = "Reorder or hide the cards on the home screen", onClick = { nav.navigate(Routes.HOME_CARDS) }) }
-        item { Label("Coming later") }
-        listOf(
-            "Custom trackers" to "Stage 4",
-            "Weekly review" to "Stage 4", "Links between sections" to "Stage 4",
-        ).forEach { (name, stage) ->
-            item { RowCard(name, onClick = { nav.navigate(Routes.soon(name)) }) { Pill(stage) } }
-        }
-        item { Text("Life Track 0.3 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
+        item { Text("Life Track 0.4 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -101,6 +96,11 @@ fun SettingsScreen(nav: NavController) {
         item { SwitchRow("Evening reminder", s.eveningOn, subtitle = "A nudge to log your day") { on -> change { it.copy(eveningOn = on) } } }
         if (s.eveningOn) item { TimeField("Evening reminder time", s.eveningTime) { t -> if (t != null) change { it.copy(eveningTime = t) } } }
 
+        item { SwitchRow("Weekly review", s.reviewOn, subtitle = "Sunday at 10:00 AM, about the week that ended") { on -> change { it.copy(reviewOn = on) } } }
+
+        item { Label("Fitness") }
+        item { SwitchRow("Steps from Health Connect", s.healthOn, subtitle = if (s.healthOn) "Turn off to stop reading steps" else "Turn this on from the Fitness tab", ) { on -> if (!on) change { it.copy(healthOn = false) } } }
+
         item { Label("Quiet hours") }
         item { Text("Chore and habit reminders that fall in quiet hours wait until quiet hours end.", color = Lt.Muted) }
         item { TimeField("Quiet from", s.quietStart) { t -> if (t != null) change { it.copy(quietStart = t) } } }
@@ -118,7 +118,7 @@ fun SettingsScreen(nav: NavController) {
 
 private val cardNames = mapOf(
     "finance" to "Finance", "chores" to "Chores", "fitness" to "Fitness",
-    "investments" to "Investments", "projects" to "Projects",
+    "investments" to "Investments", "projects" to "Projects", "trackers" to "Trackers",
 )
 
 /** Reorder the home cards with the arrows, hide one with its switch. */

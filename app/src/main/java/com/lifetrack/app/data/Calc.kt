@@ -199,3 +199,101 @@ object InvestOps {
 
 /** "12.5%" or "-3.2%" */
 fun formatPercent(value: Double): String = "%.1f%%".format(java.util.Locale.US, value)
+
+/** 7.5 -> "7.5", 8.0 -> "8", 1234.0 -> "1,234" */
+fun formatNumber(value: Double): String {
+    val rounded = java.math.BigDecimal(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
+    val whole = rounded.toBigInteger().abs().toString().reversed().chunked(3).joinToString(",").reversed()
+    val fraction = rounded.abs().remainder(java.math.BigDecimal.ONE).stripTrailingZeros().toPlainString().removePrefix("0")
+    return (if (rounded.signum() < 0) "-" else "") + whole + (if (fraction == "0" || fraction.isEmpty()) "" else fraction)
+}
+
+object TrackerOps {
+    /** Everything logged for one tracker from [from] to [to], added up. */
+    fun total(trackerId: String, entries: List<TrackerEntry>, from: Long, to: Long): Double =
+        entries.filter { it.trackerId == trackerId && it.date in from..to }.sumOf { it.value }
+
+    /** On how many different days something was logged. */
+    fun days(trackerId: String, entries: List<TrackerEntry>, from: Long, to: Long): Int =
+        entries.filter { it.trackerId == trackerId && it.date in from..to && it.value != 0.0 }.map { it.date }.distinct().size
+
+    /** "7.5 hours", "Yes" / "No", or "3 of 7 days" over a longer stretch. */
+    fun describe(t: Tracker, entries: List<TrackerEntry>, from: Long, to: Long): String = when (t.kind) {
+        TrackerKind.YES_NO ->
+            if (from == to) (if (days(t.id, entries, from, to) > 0) "Yes" else "No")
+            else "${days(t.id, entries, from, to)} of ${to - from + 1} days"
+        TrackerKind.NUMBER -> (formatNumber(total(t.id, entries, from, to)) + " " + t.unit).trim()
+    }
+}
+
+/** Everything the weekly review shows for one week (Sunday to Saturday). */
+data class WeekReview(
+    val from: Long,
+    val to: Long,
+    val spent: Long,
+    val income: Long,
+    /** Category name and amount, biggest first. */
+    val topCategories: List<Pair<String, Long>>,
+    val choresDone: Int,
+    val habitDays: Int,
+    /** Number of habits times seven: the most ticks possible. */
+    val habitDaysPossible: Int,
+    val gymSessions: Int,
+    val walks: Int,
+    val walkMetres: Int,
+    val walkMinutes: Int,
+    val steps: Int,
+    val invested: Long,
+    /** Tracker name and what was logged. */
+    val trackers: List<Pair<String, String>>,
+)
+
+object ReviewOps {
+    fun build(
+        weekStart: Long,
+        txns: List<Txn>, splits: List<TxnSplit>, categories: List<Category>,
+        tasks: List<Task>, completions: List<TaskCompletion>,
+        workouts: List<Workout>, walks: List<Walk>, steps: List<DailySteps>,
+        investEntries: List<InvestEntry>,
+        trackers: List<Tracker>, trackerEntries: List<TrackerEntry>,
+    ): WeekReview {
+        val from = weekStart
+        val to = weekStart + 6
+        val names = categories.associate { it.id to it.name }
+        val habits = tasks.filter { it.kind == TaskKind.HABIT }.map { it.id }.toSet()
+        val done = completions.filter { it.doneDate in from..to }
+        val weekWalks = walks.filter { it.date in from..to }
+        return WeekReview(
+            from = from, to = to,
+            spent = totalOf(txns, TxnType.EXPENSE, from, to),
+            income = totalOf(txns, TxnType.INCOME, from, to),
+            topCategories = spentByCategory(txns, splits, from, to).entries
+                .sortedByDescending { it.value }.take(3).map { (names[it.key] ?: "Other") to it.value },
+            choresDone = done.count { it.taskId !in habits },
+            habitDays = done.filter { it.taskId in habits }.map { it.taskId to it.doneDate }.distinct().size,
+            habitDaysPossible = habits.size * 7,
+            gymSessions = workouts.count { it.date in from..to && it.finishedAt != null },
+            walks = weekWalks.size,
+            walkMetres = weekWalks.sumOf { it.distanceM },
+            walkMinutes = weekWalks.sumOf { it.minutes },
+            steps = steps.filter { it.date in from..to }.sumOf { it.steps },
+            invested = investEntries.filter { it.type == InvestEntryType.BUY && it.date in from..to }.sumOf { it.amount },
+            trackers = trackers.map { it.name to TrackerOps.describe(it, trackerEntries, from, to) },
+        )
+    }
+}
+
+object LinkOps {
+    /** Every link that touches one item, with the kind and id of the item at the other end. */
+    fun of(links: List<Link>, type: LinkType, id: String): List<Triple<Link, LinkType, String>> = links.mapNotNull {
+        when {
+            it.aType == type && it.aId == id -> Triple(it, it.bType, it.bId)
+            it.bType == type && it.bId == id -> Triple(it, it.aType, it.aId)
+            else -> null
+        }
+    }
+
+    /** Ids of the items of one kind that are linked to the given item. */
+    fun linkedIds(links: List<Link>, type: LinkType, id: String, other: LinkType): Set<String> =
+        of(links, type, id).filter { it.second == other }.map { it.third }.toSet()
+}

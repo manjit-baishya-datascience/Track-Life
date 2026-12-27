@@ -28,6 +28,10 @@ data class Settings(
     val backupFolder: String = "",
     val backupPassword: String = "",
     val lastBackup: Long = 0,
+    /** A notification on Sunday morning that last week's review is ready. */
+    val reviewOn: Boolean = true,
+    /** Whether steps are read from Health Connect. */
+    val healthOn: Boolean = false,
     /** Last moment the reminder check ran, so nothing is announced twice. */
     val lastReminderCheck: Long = 0,
 )
@@ -46,6 +50,8 @@ class Prefs(private val context: Context) {
         val backupFolder = stringPreferencesKey("backupFolder")
         val backupPassword = stringPreferencesKey("backupPassword")
         val lastBackup = longPreferencesKey("lastBackup")
+        val reviewOn = booleanPreferencesKey("reviewOn")
+        val healthOn = booleanPreferencesKey("healthOn")
         val lastReminderCheck = longPreferencesKey("lastReminderCheck")
     }
 
@@ -64,6 +70,8 @@ class Prefs(private val context: Context) {
             backupFolder = p[K.backupFolder] ?: d.backupFolder,
             backupPassword = p[K.backupPassword] ?: d.backupPassword,
             lastBackup = p[K.lastBackup] ?: d.lastBackup,
+            reviewOn = p[K.reviewOn] ?: d.reviewOn,
+            healthOn = p[K.healthOn] ?: d.healthOn,
             lastReminderCheck = p[K.lastReminderCheck] ?: d.lastReminderCheck,
         )
     }
@@ -88,6 +96,8 @@ class Prefs(private val context: Context) {
             p[K.backupFolder] = s.backupFolder
             p[K.backupPassword] = s.backupPassword
             p[K.lastBackup] = s.lastBackup
+            p[K.reviewOn] = s.reviewOn
+            p[K.healthOn] = s.healthOn
             p[K.lastReminderCheck] = s.lastReminderCheck
         }
     }

@@ -29,9 +29,12 @@ Screens (ui/*)  ──reads──▶  Store (live copy of every table)  ◀─�
 | `data` | Room entities, DAOs, the database, settings (DataStore), `Store`, calculations |
 | `ui/theme` | Colours and typography |
 | `ui/components` | Shared composables: cards, pills, fields, pickers, the screen frame |
-| `ui/home`, `ui/finance`, `ui/chores`, `ui/fitness`, `ui/invest`, `ui/projects`, `ui/more` | One package per section |
+| `ui/home`, `ui/finance`, `ui/chores`, `ui/fitness`, `ui/invest`, `ui/projects`, `ui/trackers`, `ui/review`, `ui/more` | One package per section |
 | `ui/Nav.kt` | Routes, the navigation graph, the bottom bar and the add sheet |
+| `ui/links` | The "Linked" block that any item screen can show |
 | `reminders` | Alarm scheduling and notifications |
+| `widget` | The home-screen widget, drawn with RemoteViews |
+| `health` | Reads daily step totals from Health Connect into the `daily_steps` table |
 | `backup` | Backup, restore, CSV export and the weekly backup worker |
 | `util` | Money, date and time formatting |
 
@@ -56,6 +59,16 @@ needs announcing (a task, a habit, a SIP instalment, a maturity date, the mornin
 one exact alarm for it. When it rings, `Reminders.check` announces everything that became
 due since the last check, records the time, and schedules the next alarm. The alarm is
 re-created after a restart of the phone and whenever tasks or reminder settings change.
+
+## Opening a screen from outside
+
+The widget's buttons and some notifications start `MainActivity` with a `route` extra.
+The activity hands it to `AppNav`, which navigates there once the app is unlocked.
+
+## Links
+
+A row in `links` joins two items by kind and id, and is read from both ends, so a link
+made on a project also shows on the transaction. `LinksBlock` is the shared UI for it.
 
 ## Backup
 

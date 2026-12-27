@@ -41,6 +41,11 @@ class Store(db: AppDb, prefs: Prefs, private val scope: CoroutineScope) {
 
     val projects = db.projects().projects().live()
 
+    val trackers = db.extras().trackers().live()
+    val trackerEntries = db.extras().trackerEntries().live()
+    val links = db.extras().links().live()
+    val steps = db.extras().steps().live()
+
     val homeCards = db.home().cards().live()
 
     /** null until the settings have been read from disk. */

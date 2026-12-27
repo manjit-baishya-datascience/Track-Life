@@ -1,5 +1,7 @@
 package com.lifetrack.app
 
+import com.lifetrack.app.health.Health
+import com.lifetrack.app.widget.TodayWidget
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,13 +44,21 @@ class App : Application() {
 
         // Whenever tasks or reminder settings change, work out the next reminder again.
         val reminderSettings = prefs.flow.map {
-            listOf(it.quietStart, it.quietEnd, it.morningTime, it.eveningTime, it.morningOn, it.eveningOn)
+            listOf(it.quietStart, it.quietEnd, it.morningTime, it.eveningTime, it.morningOn, it.eveningOn, it.reviewOn)
         }.distinctUntilChanged()
         scope.launch {
             combine(store.tasks, store.sips, store.investments, reminderSettings) { _, _, _, _ -> }
                 .debounce(800)
                 .collect { Reminders.schedule(this@App) }
         }
+        // Keep the home-screen widget up to date.
+        scope.launch {
+            combine(store.txns, store.tasks, store.completions, store.settings) { _, _, _, _ -> }
+                .debounce(1500)
+                .collect { runCatching { TodayWidget.refresh(this@App) } }
+        }
+        // Fetch new steps whenever the app starts, if that is switched on.
+        scope.launch { if (prefs.get().healthOn) Health.sync(this@App) }
         scope.launch { Backup.ensureWeekly(this@App) }
     }
 

@@ -6,7 +6,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF)
 
 A personal Android app to track your life in one place: money, chores, habits, fitness,
-investments and projects. It works fully offline, has no ads and no account,
+investments, projects and anything else you want to track. It works fully offline, has no ads and no account,
 and the app does not even ask for internet permission.
 
 | Home | Finance | Chores | Fitness |
@@ -17,7 +17,7 @@ and the app does not even ask for internet permission.
 |---|---|
 | <img src="docs/screenshots/investments.png" width="260"> | <img src="docs/screenshots/projects.png" width="260"> |
 
-## What it does (version 0.3)
+## What it does (version 0.4)
 
 - **Home:** one big card per section; reorder or hide them.
 - **Finance:** accounts (cash, bank, credit card, wallet, loan), expenses, income and transfers,
@@ -30,6 +30,11 @@ and the app does not even ask for internet permission.
 - **Investments:** holdings with money invested, withdrawals and dividends, gain and return
   from a value you type in, monthly SIP plans with one-tap logging, maturity reminders.
 - **Projects:** goals with their own tasks, notes, a deadline and a progress bar.
+- **Trackers:** your own numbers or yes / no items, with weekly and 30-day totals.
+- **Links:** connect a transaction, task, project, investment or gym session to any other.
+- **Weekly review:** how the week went across every section, with a Sunday reminder.
+- **Widget:** spending and what is due on the home screen, with quick-add buttons.
+- **Steps:** read from Health Connect, if you choose to connect it.
 - **Privacy:** app lock with fingerprint or phone PIN, optional hidden amounts.
 - **Backup:** weekly backup to a folder you choose (optionally encrypted with a password),
   restore, and CSV export for Excel.
@@ -41,7 +46,7 @@ and the app does not even ask for internet permission.
 | 1 | Home, Finance, Chores and habits, app lock, backup, CSV export | Done |
 | 2 | Fitness: gym sessions, routines, exercise list, walk log, history | Done |
 | 3 | Investments (funds, entries, SIP plans) and Projects (tasks, notes, deadline) | Done |
-| 4 | Custom trackers, widgets, links between sections, weekly review, Health Connect | Planned |
+| 4 | Custom trackers, widget, links between items, weekly review, steps from Health Connect | Done |
 
 ## Build it
 
@@ -89,6 +94,11 @@ Every push to GitHub also runs these tests and builds the app; see the Actions t
 | `app/src/main/java/com/lifetrack/app/ui/fitness` | Gym sessions, routines, exercises and walks |
 | `app/src/main/java/com/lifetrack/app/ui/invest` | Investments, entries and SIP plans |
 | `app/src/main/java/com/lifetrack/app/ui/projects` | Projects |
+| `app/src/main/java/com/lifetrack/app/ui/trackers` | Custom trackers |
+| `app/src/main/java/com/lifetrack/app/ui/links` | The "Linked" block shared by several screens |
+| `app/src/main/java/com/lifetrack/app/ui/review` | Weekly review |
+| `app/src/main/java/com/lifetrack/app/widget` | The home-screen widget |
+| `app/src/main/java/com/lifetrack/app/health` | Reading steps from Health Connect |
 | `app/src/main/java/com/lifetrack/app/ui/more` | More, Settings, Backup, Home cards |
 | `app/src/main/java/com/lifetrack/app/ui/Nav.kt` | The list of screens, the bottom bar and the "+" sheet |
 | `app/src/main/java/com/lifetrack/app/reminders` | Notifications for chores, habits, morning and evening |
@@ -101,7 +111,7 @@ Every push to GitHub also runs these tests and builds the app; see the Actions t
 
 ## Built with
 
-Kotlin, Jetpack Compose (Material 3), Room, DataStore, WorkManager and AndroidX Biometric.
+Kotlin, Jetpack Compose (Material 3), Room, DataStore, WorkManager, AndroidX Biometric and Health Connect.
 
 ## How the data is stored
 

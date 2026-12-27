@@ -1,5 +1,7 @@
 package com.lifetrack.app.ui.fitness
 
+import com.lifetrack.app.data.LinkType
+import com.lifetrack.app.ui.links.LinksBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -176,6 +178,7 @@ fun WorkoutScreen(id: String, nav: NavController) {
         }
         item { Pill("+ Exercise", idle = Lt.Surface, onClick = { picking = true }) }
         item { Field(note, { note = it; change { w -> w.copy(note = it.trim()) } }, "Notes (optional)", singleLine = false) }
+        item { LinksBlock(LinkType.WORKOUT, id, nav) }
         item {
             BigButton(if (w.finishedAt == null) "Finish session" else "Done", color = Lt.Fitness) {
                 if (mine.any { !it.done }) askFinish = true else finish()

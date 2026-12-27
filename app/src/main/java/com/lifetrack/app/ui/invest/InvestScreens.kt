@@ -1,5 +1,7 @@
 package com.lifetrack.app.ui.invest
 
+import com.lifetrack.app.data.LinkType
+import com.lifetrack.app.ui.links.LinksBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -138,7 +140,8 @@ fun InvestmentsScreen(nav: NavController) {
 
 /** One investment: its numbers, SIP plans, maturity date and every entry. */
 @Composable
-fun InvestmentScreen(id: String, back: () -> Unit) {
+fun InvestmentScreen(id: String, nav: NavController) {
+    val back: () -> Unit = { nav.popBackStack() }
     val app = app()
     val st = app.store
     val dao = app.db.invest()
@@ -228,6 +231,7 @@ fun InvestmentScreen(id: String, back: () -> Unit) {
                 Text(money(e.amount), style = MaterialTheme.typography.titleMedium, color = Lt.Text)
             }
         }
+        item { LinksBlock(LinkType.INVESTMENT, id, nav) }
         if (inv.note.isNotEmpty()) {
             item { Label("Notes") }
             item { Text(inv.note, color = Lt.Text) }

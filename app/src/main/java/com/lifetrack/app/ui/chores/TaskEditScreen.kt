@@ -1,5 +1,8 @@
 package com.lifetrack.app.ui.chores
 
+import androidx.navigation.NavController
+import com.lifetrack.app.data.LinkType
+import com.lifetrack.app.ui.links.LinksBlock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -43,7 +46,7 @@ private val priorities = listOf(0 to "Low", 1 to "Medium", 2 to "High")
 
 /** Add or change a chore, a one-off task or a habit. */
 @Composable
-fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit, projectId: String? = null) {
+fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit, projectId: String? = null, nav: NavController? = null) {
     val app = app()
     val st = app.store
     val tasks by st.tasks.collectAsStateWithLifecycle()
@@ -177,6 +180,7 @@ fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit, projectId:
         }
 
         item { Field(notes, { notes = it }, "Notes (optional)", singleLine = false) }
+        if (existing != null && !habit && nav != null) item { LinksBlock(LinkType.TASK, existing.id, nav) }
         item { BigButton("Save", color = Lt.Chores, enabled = title.isNotBlank(), onClick = ::save) }
     }
 

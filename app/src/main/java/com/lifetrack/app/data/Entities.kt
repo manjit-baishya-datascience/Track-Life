@@ -355,6 +355,65 @@ data class Project(
     val deleted: Boolean = false,
 )
 
+// ---------- Custom trackers ----------
+
+enum class TrackerKind(val label: String) { NUMBER("Number"), YES_NO("Yes / no") }
+
+/** Something of your own to track, for example "Sleep" in hours or "Meditated" as yes / no. */
+@Entity(tableName = "trackers")
+data class Tracker(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val kind: TrackerKind = TrackerKind.NUMBER,
+    /** Shown after the number, for example "hours" or "pages". Not used for yes / no. */
+    val unit: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/** One logged value. Several entries on the same day are added up. A yes is stored as 1. */
+@Entity(tableName = "tracker_entries", indices = [Index("trackerId")])
+data class TrackerEntry(
+    @PrimaryKey val id: String = newId(),
+    val trackerId: String,
+    val date: Long,
+    val value: Double,
+    val note: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+// ---------- Links between items ----------
+
+/** The kinds of item that can be linked to each other. */
+enum class LinkType(val label: String) {
+    TXN("Transaction"), TASK("Task"), PROJECT("Project"), INVESTMENT("Investment"), WORKOUT("Gym session")
+}
+
+/** Connects two items from any sections, for example an expense and the project it was for. */
+@Entity(tableName = "links")
+data class Link(
+    @PrimaryKey val id: String = newId(),
+    val aType: LinkType,
+    val aId: String,
+    val bType: LinkType,
+    val bId: String,
+    val createdAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+// ---------- Steps ----------
+
+/** Steps for one day, copied from Health Connect so they are available offline and in reviews. */
+@Entity(tableName = "daily_steps")
+data class DailySteps(
+    @PrimaryKey val date: Long,
+    val steps: Int,
+    val updatedAt: Long = now(),
+)
+
 // ---------- App ----------
 
 /** Order and visibility of the big cards on the home screen. id is the section key. */

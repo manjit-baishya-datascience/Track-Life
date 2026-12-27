@@ -12,8 +12,8 @@ android {
         applicationId = "com.lifetrack.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
     buildTypes {
         release {
@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work)
+    implementation(libs.androidx.health.connect)
 
     testImplementation(libs.junit)
 }

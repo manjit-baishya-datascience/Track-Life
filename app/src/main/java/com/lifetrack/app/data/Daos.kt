@@ -212,12 +212,32 @@ interface ProjectDao {
 }
 
 @Dao
+interface ExtrasDao {
+    @Query("SELECT * FROM trackers WHERE deleted = 0 ORDER BY createdAt")
+    fun trackers(): Flow<List<Tracker>>
+
+    @Query("SELECT e.* FROM tracker_entries e JOIN trackers t ON t.id = e.trackerId WHERE e.deleted = 0 AND t.deleted = 0 ORDER BY e.date DESC, e.createdAt DESC")
+    fun trackerEntries(): Flow<List<TrackerEntry>>
+
+    @Query("SELECT * FROM links WHERE deleted = 0 ORDER BY createdAt")
+    fun links(): Flow<List<Link>>
+
+    @Query("SELECT * FROM daily_steps ORDER BY date DESC")
+    fun steps(): Flow<List<DailySteps>>
+
+    @Upsert suspend fun save(item: Tracker)
+    @Upsert suspend fun save(item: TrackerEntry)
+    @Upsert suspend fun save(item: Link)
+    @Upsert suspend fun saveSteps(items: List<DailySteps>)
+}
+
+@Dao
 interface HomeDao {
     @Query("SELECT * FROM home_cards ORDER BY position")
     fun cards(): Flow<List<HomeCard>>
 
-    @Query("SELECT COUNT(*) FROM home_cards")
-    suspend fun count(): Int
+    @Query("SELECT * FROM home_cards")
+    suspend fun all(): List<HomeCard>
 
     @Upsert suspend fun save(items: List<HomeCard>)
 }

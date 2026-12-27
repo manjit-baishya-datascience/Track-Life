@@ -185,7 +185,15 @@ object Backup {
                 invested.append(csv(LocalDate.ofEpochDay(e.date), inv.name, inv.kind.label, e.type.label, formatMoney(e.amount).removePrefix("₹").replace(",", ""), e.note))
             }
             writeToFolder(app, s.backupFolder, "lifetrack-investments-$stamp.csv", "text/csv", invested.toString().toByteArray())
-            "5 CSV files"
+
+            val trackerNames = st.trackers.value.associateBy { it.id }
+            val tracked = StringBuilder(csv("Date", "Tracker", "Value", "Unit", "Note"))
+            for (e in st.trackerEntries.value) {
+                val t = trackerNames[e.trackerId] ?: continue
+                tracked.append(csv(LocalDate.ofEpochDay(e.date), t.name, e.value, t.unit, e.note))
+            }
+            writeToFolder(app, s.backupFolder, "lifetrack-trackers-$stamp.csv", "text/csv", tracked.toString().toByteArray())
+            "6 CSV files"
         }
     }
 

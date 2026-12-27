@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Life Track</string>
+    <string name="widget_description">This month\'s spending, what is due today, and quick add buttons</string>
+    <string name="widget_spent_label">Spent this month</string>
+    <string name="widget_add_expense">+ Expense</string>
+    <string name="widget_add_task">+ Task</string>
 </resources>

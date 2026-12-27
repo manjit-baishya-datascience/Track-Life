@@ -1,5 +1,9 @@
 package com.lifetrack.app.reminders
 
+import com.lifetrack.app.ui.Routes
+import com.lifetrack.app.widget.TodayWidget
+import java.time.DayOfWeek
+import java.time.LocalDate
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -43,9 +47,10 @@ object Reminders {
     private const val DAY = 24 * 60 * 60 * 1000L
     private const val ID_MORNING = 1001
     private const val ID_EVENING = 1002
+    private const val ID_REVIEW = 1003
 
     /** kind: 0 task, 1 morning, 2 evening, 3 a plain note with its own title and text (SIP, maturity) */
-    private class Event(val at: Long, val kind: Int, val task: Task? = null, val title: String = "", val text: String = "", val id: Int = 0)
+    private class Event(val at: Long, val kind: Int, val task: Task? = null, val title: String = "", val text: String = "", val id: Int = 0, val route: String? = null)
 
     /** SIP instalments and maturity dates, announced at 9:00 AM on the day (after quiet hours). */
     private suspend fun moneyEvents(app: App, s: Settings): List<Event> {
@@ -56,7 +61,7 @@ object Reminders {
                 outsideQuiet(it.nextDate, DEFAULT_TIME, s), 3,
                 title = "SIP due: ${names[it.investmentId] ?: "Investment"}",
                 text = "${formatMoney(it.amount)} today. Open Investments to log it.",
-                id = ("sip" + it.id + it.nextDate).hashCode(),
+                id = ("sip" + it.id + it.nextDate).hashCode(), route = Routes.investment(it.investmentId),
             )
         }
         val maturing = investments.filter { it.maturityReminder && it.maturityDate != null }.map {
@@ -64,10 +69,16 @@ object Reminders {
                 outsideQuiet(it.maturityDate!!, DEFAULT_TIME, s), 3,
                 title = "${it.name} matures today",
                 text = "Decide whether to renew it or withdraw the money.",
-                id = ("mat" + it.id).hashCode(),
+                id = ("mat" + it.id).hashCode(), route = Routes.investment(it.id),
             )
         }
-        return sips + maturing
+        // The weekly review: Sunday at 10:00 AM, about the week that just ended.
+        val review = if (!s.reviewOn) emptyList() else ((today() - 1)..(today() + 7))
+            .filter { LocalDate.ofEpochDay(it).dayOfWeek == DayOfWeek.SUNDAY }
+            .map {
+                Event(outsideQuiet(it, 10 * 60, s), 3, title = "Your week in review", text = "See how last week went.", id = ID_REVIEW, route = Routes.REVIEW)
+            }
+        return sips + maturing + review
     }
 
     fun createChannels(ctx: Context) {
@@ -163,7 +174,7 @@ object Reminders {
         if (due.any { it.kind == 2 }) {
             notifyPlain(ctx, ID_EVENING, "Log your day", "Add today's expenses and tick off what you did.")
         }
-        moneyEvents(app, s).filter { it.at > from && it.at <= now }.forEach { notifyPlain(ctx, it.id, it.title, it.text) }
+        moneyEvents(app, s).filter { it.at > from && it.at <= now }.forEach { notifyPlain(ctx, it.id, it.title, it.text, it.route) }
         app.prefs.update { it.copy(lastReminderCheck = now) }
         schedule(ctx)
     }
@@ -175,9 +186,12 @@ object Reminders {
         return NotificationManagerCompat.from(ctx).areNotificationsEnabled()
     }
 
-    private fun openApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
-        ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-    )
+    /** Opens the app when a notification is tapped, on [route] if one is given. */
+    private fun openApp(ctx: Context, route: String? = null): PendingIntent {
+        val intent = Intent(ctx, MainActivity::class.java).setAction("com.lifetrack.app.OPEN:" + (route ?: ""))
+        if (route != null) intent.putExtra(TodayWidget.EXTRA_ROUTE, route)
+        return PendingIntent.getActivity(ctx, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
 
     @Suppress("MissingPermission")
     fun notifyTask(ctx: Context, task: Task) {
@@ -213,13 +227,13 @@ object Reminders {
     }
 
     @Suppress("MissingPermission")
-    private fun notifyPlain(ctx: Context, id: Int, title: String, text: String) {
+    private fun notifyPlain(ctx: Context, id: Int, title: String, text: String, route: String? = null) {
         if (!canNotify(ctx)) return
         val n = NotificationCompat.Builder(ctx, CH_DAILY)
             .setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(title)
             .setContentText(text)
-            .setContentIntent(openApp(ctx))
+            .setContentIntent(openApp(ctx, route))
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(ctx).notify(id, n)
