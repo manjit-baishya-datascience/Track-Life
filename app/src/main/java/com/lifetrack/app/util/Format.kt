@@ -86,3 +86,34 @@ fun budgetPeriod(startDay: Int, day: Long = today()): Pair<Long, Long> {
     val next = startIn(start.plusMonths(1).withDayOfMonth(1))
     return start.toEpochDay() to next.toEpochDay() - 1
 }
+
+// ---------- Fitness numbers ----------
+
+private fun plain(value: Long, scale: Int): String =
+    BigDecimal.valueOf(value, scale).stripTrailingZeros().toPlainString()
+
+private fun parseScaled(text: String, scale: Int): Int? =
+    text.replace(",", "").trim().toBigDecimalOrNull()
+        ?.movePointRight(scale)?.setScale(0, java.math.RoundingMode.HALF_UP)
+        ?.takeIf { it.signum() >= 0 && it < BigDecimal(Int.MAX_VALUE) }?.toInt()
+
+/** 42500 grams -> "42.5 kg" */
+fun formatKg(grams: Int): String = plain(grams.toLong(), 3) + " kg"
+
+/** For input boxes: 42500 -> "42.5", and 0 -> "" */
+fun kgInput(grams: Int): String = if (grams == 0) "" else plain(grams.toLong(), 3)
+
+/** "42.5" -> 42500 grams. null when it is not a number. */
+fun parseKg(text: String): Int? = parseScaled(text, 3)
+
+/** 2500 metres -> "2.5 km" */
+fun formatKm(metres: Int): String = plain((metres / 10).toLong(), 2) + " km"
+fun kmInput(metres: Int): String = if (metres == 0) "" else plain(metres.toLong(), 3)
+fun parseKm(text: String): Int? = parseScaled(text, 3)
+
+/** 75 -> "1 h 15 min" */
+fun formatMinutes(minutes: Int): String = when {
+    minutes < 60 -> "$minutes min"
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> "${minutes / 60} h ${minutes % 60} min"
+}

@@ -1,6 +1,9 @@
 package com.lifetrack.app.data
 
+import com.lifetrack.app.util.formatKg
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /* Calculations on top of the stored data. Nothing here touches the database directly. */
 
@@ -87,5 +90,54 @@ object TaskOps {
         var n = 0
         while (day in days) { n++; day-- }
         return n
+    }
+}
+
+object FitnessOps {
+    /** The Sunday on or before [day]: weeks run Sunday to Saturday. */
+    fun weekStart(day: Long): Long =
+        LocalDate.ofEpochDay(day).with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)).toEpochDay()
+
+    /** The ticked sets of [exerciseId] from the most recent session that has any, leaving out one session. */
+    fun lastSets(exerciseId: String, excludeWorkoutId: String?, workouts: List<Workout>, sets: List<WorkoutSet>): List<WorkoutSet> {
+        val byWorkout = sets.filter { it.exerciseId == exerciseId && it.done }.groupBy { it.workoutId }
+        val last = workouts
+            .filter { it.id != excludeWorkoutId && it.id in byWorkout }
+            .maxWithOrNull(compareBy<Workout> { it.date }.thenBy { it.startedAt })
+            ?: return emptyList()
+        return byWorkout.getValue(last.id).sortedWith(compareBy<WorkoutSet> { it.exIndex }.thenBy { it.setNo })
+    }
+
+    /** "40 kg × 10, 10, 8 · 45 kg × 6", or "12, 10 reps" for body-weight sets. */
+    fun summary(sets: List<WorkoutSet>): String {
+        val groups = mutableListOf<Pair<Int, MutableList<Int>>>()
+        for (s in sets) {
+            if (groups.lastOrNull()?.first == s.weightG) groups.last().second.add(s.reps)
+            else groups.add(s.weightG to mutableListOf(s.reps))
+        }
+        return groups.joinToString(" · ") { (weight, reps) ->
+            if (weight == 0) reps.joinToString(", ") + " reps" else formatKg(weight) + " × " + reps.joinToString(", ")
+        }
+    }
+
+    /**
+     * Prepares the sets of one exercise for a session. Weights are copied from last time,
+     * so you only change what is different today.
+     * With count = null the sets are the same as last time (or one empty set the first time).
+     */
+    fun prepareSets(
+        workoutId: String, exerciseId: String, exIndex: Int, count: Int?, reps: Int,
+        workouts: List<Workout>, sets: List<WorkoutSet>,
+    ): List<WorkoutSet> {
+        val last = lastSets(exerciseId, workoutId, workouts, sets)
+        val n = (count ?: last.size).coerceAtLeast(1)
+        return List(n) { i ->
+            val before = last.getOrNull(i) ?: last.lastOrNull()
+            WorkoutSet(
+                workoutId = workoutId, exerciseId = exerciseId, exIndex = exIndex, setNo = i,
+                weightG = before?.weightG ?: 0,
+                reps = if (count == null) before?.reps ?: reps else reps,
+            )
+        }
     }
 }

@@ -4,12 +4,15 @@ import com.lifetrack.app.data.Account
 import com.lifetrack.app.data.AccountType
 import com.lifetrack.app.data.Category
 import com.lifetrack.app.data.CategoryKind
+import com.lifetrack.app.data.FitnessOps
 import com.lifetrack.app.data.RepeatUnit
 import com.lifetrack.app.data.TaskCompletion
 import com.lifetrack.app.data.TaskOps
 import com.lifetrack.app.data.Txn
 import com.lifetrack.app.data.TxnSplit
 import com.lifetrack.app.data.TxnType
+import com.lifetrack.app.data.Workout
+import com.lifetrack.app.data.WorkoutSet
 import com.lifetrack.app.data.balances
 import com.lifetrack.app.data.categoryLabel
 import com.lifetrack.app.data.personBalances
@@ -112,5 +115,59 @@ class CalcTest {
         assertEquals(0, TaskOps.streak("h", done(998, 997), today))
         assertEquals(1, TaskOps.streak("h", done(1000, 998, 997), today))
         assertEquals(0, TaskOps.streak("other", done(1000, 999), today))
+    }
+
+    // ---------- Fitness ----------
+
+    private fun set(workout: String, exercise: String, no: Int, kg: Int, reps: Int, done: Boolean = true) =
+        WorkoutSet(workoutId = workout, exerciseId = exercise, exIndex = 0, setNo = no, weightG = kg * 1000, reps = reps, done = done)
+
+    private val older = Workout(id = "w1", date = 100, name = "A", startedAt = 1)
+    private val newer = Workout(id = "w2", date = 107, name = "B", startedAt = 2)
+    private val logged = listOf(
+        set("w1", "bench", 0, 40, 10), set("w1", "bench", 1, 40, 8),
+        set("w2", "bench", 0, 45, 10), set("w2", "bench", 1, 45, 9), set("w2", "bench", 2, 50, 5, done = false),
+        set("w1", "squat", 0, 60, 5),
+    )
+
+    @Test
+    fun `weeks start on Sunday`() {
+        fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).toEpochDay()
+        assertEquals(day(2026, 12, 27), FitnessOps.weekStart(day(2026, 12, 27))) // a Sunday
+        assertEquals(day(2026, 12, 27), FitnessOps.weekStart(day(2027, 1, 2)))   // the Saturday after
+        assertEquals(day(2027, 1, 3), FitnessOps.weekStart(day(2027, 1, 3)))
+    }
+
+    @Test
+    fun `last time is the newest session with ticked sets`() {
+        val last = FitnessOps.lastSets("bench", null, listOf(older, newer), logged)
+        assertEquals(listOf(45_000 to 10, 45_000 to 9), last.map { it.weightG to it.reps })
+        // While you are in session w2, "last time" means the one before it.
+        assertEquals(listOf(10, 8), FitnessOps.lastSets("bench", "w2", listOf(older, newer), logged).map { it.reps })
+        assertEquals(emptyList<WorkoutSet>(), FitnessOps.lastSets("curl", null, listOf(older, newer), logged))
+    }
+
+    @Test
+    fun `sets are summarised by weight`() {
+        assertEquals("40 kg × 10, 8", FitnessOps.summary(logged.take(2)))
+        assertEquals("40 kg × 10 · 42.5 kg × 8", FitnessOps.summary(listOf(set("w", "e", 0, 40, 10), set("w", "e", 1, 0, 8).copy(weightG = 42_500))))
+        assertEquals("12, 10 reps", FitnessOps.summary(listOf(set("w", "e", 0, 0, 12), set("w", "e", 1, 0, 10))))
+    }
+
+    @Test
+    fun `a routine prepares its sets with the weights from last time`() {
+        val sets = FitnessOps.prepareSets("new", "bench", 2, count = 3, reps = 12, listOf(older, newer), logged)
+        assertEquals(listOf(45_000, 45_000, 45_000), sets.map { it.weightG })
+        assertEquals(listOf(12, 12, 12), sets.map { it.reps })
+        assertEquals(listOf(0, 1, 2), sets.map { it.setNo })
+        assertEquals(true, sets.all { it.exIndex == 2 && !it.done && it.workoutId == "new" })
+    }
+
+    @Test
+    fun `an exercise added on the spot repeats last time or starts with one empty set`() {
+        val again = FitnessOps.prepareSets("new", "bench", 0, count = null, reps = 10, listOf(older, newer), logged)
+        assertEquals(listOf(45_000 to 10, 45_000 to 9), again.map { it.weightG to it.reps })
+        val first = FitnessOps.prepareSets("new", "curl", 0, count = null, reps = 10, listOf(older, newer), logged)
+        assertEquals(listOf(0 to 10), first.map { it.weightG to it.reps })
     }
 }

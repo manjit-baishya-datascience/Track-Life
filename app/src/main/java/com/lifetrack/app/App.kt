@@ -12,6 +12,7 @@ import com.lifetrack.app.data.seedIfEmpty
 import com.lifetrack.app.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
@@ -53,6 +54,10 @@ class App : Application() {
 
     /** Runs a database change in the background: app.io { db.finance().save(x) } */
     fun io(block: suspend () -> Unit) {
-        scope.launch { block() }
+        scope.launch(writes) { block() }
     }
+
+    /** One at a time, so changes typed quickly are saved in the order they were made. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val writes = Dispatchers.Default.limitedParallelism(1)
 }

@@ -67,6 +67,11 @@ import com.lifetrack.app.ui.finance.GoalsScreen
 import com.lifetrack.app.ui.finance.PeopleScreen
 import com.lifetrack.app.ui.finance.TxnEditScreen
 import com.lifetrack.app.ui.finance.TxnListScreen
+import com.lifetrack.app.ui.fitness.FitnessScreen
+import com.lifetrack.app.ui.fitness.RoutineEditScreen
+import com.lifetrack.app.ui.fitness.StartWorkoutScreen
+import com.lifetrack.app.ui.fitness.WalkEditScreen
+import com.lifetrack.app.ui.fitness.WorkoutScreen
 import com.lifetrack.app.ui.home.HomeScreen
 import com.lifetrack.app.ui.more.BackupScreen
 import com.lifetrack.app.ui.more.ComingSoonScreen
@@ -93,6 +98,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val BACKUP = "backup"
     const val HOME_CARDS = "homeCards"
+    const val START_WORKOUT = "startWorkout"
 
     private fun withQuery(base: String, vararg parts: String?): String {
         val q = parts.filterNotNull()
@@ -105,6 +111,10 @@ object Routes {
     fun account(id: String? = null) = "account" + (id?.let { "?id=$it" } ?: "")
     fun task(id: String? = null, kind: String? = null) =
         withQuery("task", id?.let { "id=$it" }, kind?.let { "kind=$it" })
+
+    fun workout(id: String) = "workout/$id"
+    fun routine(id: String? = null) = "routine" + (id?.let { "?id=$it" } ?: "")
+    fun walk(id: String? = null) = "walk" + (id?.let { "?id=$it" } ?: "")
 
     fun soon(name: String) = "soon/$name"
 }
@@ -122,7 +132,7 @@ private fun NavGraphBuilder.screens(nav: NavController) {
     val back: () -> Unit = { nav.popBackStack() }
     composable(Routes.HOME) { HomeScreen(nav) }
     composable(Routes.FINANCE) { FinanceScreen(nav) }
-    composable(Routes.FITNESS) { ComingSoonScreen("Fitness", "Gym sessions, routines and walks arrive in stage 2.", Lt.Fitness, null) }
+    composable(Routes.FITNESS) { FitnessScreen(nav) }
     composable(Routes.CHORES) { ChoresScreen(nav) }
     composable(Routes.MORE) { MoreScreen(nav) }
 
@@ -145,6 +155,15 @@ private fun NavGraphBuilder.screens(nav: NavController) {
 
     composable("task?id={id}&kind={kind}", arguments = listOf(optional("id"), optional("kind"))) {
         TaskEditScreen(it.arguments?.getString("id"), it.arguments?.getString("kind"), back)
+    }
+
+    composable(Routes.START_WORKOUT) { StartWorkoutScreen(nav) }
+    composable("workout/{id}") { WorkoutScreen(it.arguments?.getString("id") ?: "", nav) }
+    composable("routine?id={id}", arguments = listOf(optional("id"))) {
+        RoutineEditScreen(it.arguments?.getString("id"), back)
+    }
+    composable("walk?id={id}", arguments = listOf(optional("id"))) {
+        WalkEditScreen(it.arguments?.getString("id"), back)
     }
 
     composable(Routes.SETTINGS) { SettingsScreen(nav) }
@@ -233,6 +252,8 @@ private fun AddSheet(onDismiss: () -> Unit, go: (String) -> Unit) {
         ) {
             Label("Money")
             AddRow(Lt.Finance, listOf("Expense" to Routes.txn(type = "EXPENSE"), "Income" to Routes.txn(type = "INCOME"), "Transfer" to Routes.txn(type = "TRANSFER"))) { onDismiss(); go(it) }
+            Label("Fitness")
+            AddRow(Lt.Fitness, listOf("Gym session" to Routes.START_WORKOUT, "Walk" to Routes.walk())) { onDismiss(); go(it) }
             Label("To do")
             AddRow(Lt.Chores, listOf("Chore" to Routes.task(kind = "CHORE"), "Task" to Routes.task(kind = "TASK"), "Habit" to Routes.task(kind = "HABIT"))) { onDismiss(); go(it) }
         }

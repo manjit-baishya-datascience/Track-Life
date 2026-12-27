@@ -202,6 +202,87 @@ data class TaskCompletion(
     val deleted: Boolean = false,
 )
 
+// ---------- Fitness ----------
+
+/** Groups used to sort the exercise list. */
+val muscleGroups = listOf("Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Other")
+
+@Entity(tableName = "exercises")
+data class Exercise(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val muscle: String = "Other",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/** A saved plan for a gym session, for example "Push day". */
+@Entity(tableName = "routines")
+data class Routine(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/** One line of a routine: which exercise, how many sets and the reps to aim for. */
+@Entity(tableName = "routine_exercises", indices = [Index("routineId")])
+data class RoutineExercise(
+    @PrimaryKey val id: String = newId(),
+    val routineId: String,
+    val exerciseId: String,
+    val position: Int,
+    val sets: Int = 3,
+    val reps: Int = 10,
+)
+
+/** One gym session. finishedAt stays empty while the session is still going. */
+@Entity(tableName = "workouts", indices = [Index("date")])
+data class Workout(
+    @PrimaryKey val id: String = newId(),
+    val date: Long,
+    val name: String,
+    val routineId: String? = null,
+    val startedAt: Long = now(),
+    val finishedAt: Long? = null,
+    val note: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/**
+ * One set inside a session. Weight is stored in grams (42.5 kg = 42500), 0 means body weight.
+ * exIndex is the position of the exercise in the session, setNo the position of the set.
+ */
+@Entity(tableName = "workout_sets", indices = [Index("workoutId")])
+data class WorkoutSet(
+    @PrimaryKey val id: String = newId(),
+    val workoutId: String,
+    val exerciseId: String,
+    val exIndex: Int,
+    val setNo: Int,
+    val weightG: Int = 0,
+    val reps: Int = 0,
+    val done: Boolean = false,
+)
+
+/** One walk. Distance is stored in metres. Fill in whichever numbers you know. */
+@Entity(tableName = "walks", indices = [Index("date")])
+data class Walk(
+    @PrimaryKey val id: String = newId(),
+    val date: Long,
+    val minutes: Int = 0,
+    val distanceM: Int = 0,
+    val steps: Int = 0,
+    val note: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
 // ---------- App ----------
 
 /** Order and visibility of the big cards on the home screen. id is the section key. */

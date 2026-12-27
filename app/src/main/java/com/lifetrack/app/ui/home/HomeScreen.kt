@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.lifetrack.app.data.FitnessOps
 import com.lifetrack.app.data.Sections
 import com.lifetrack.app.data.TaskKind
 import com.lifetrack.app.data.TxnType
@@ -35,7 +36,9 @@ import com.lifetrack.app.ui.components.money
 import com.lifetrack.app.ui.tab
 import com.lifetrack.app.ui.theme.Lt
 import com.lifetrack.app.util.budgetPeriod
+import com.lifetrack.app.util.formatKm
 import com.lifetrack.app.util.formatLongDate
+import com.lifetrack.app.util.formatMinutes
 import com.lifetrack.app.util.formatShortDate
 import com.lifetrack.app.util.today
 import java.time.LocalTime
@@ -72,7 +75,7 @@ fun HomeScreen(nav: NavController) {
                 when (card.id) {
                     Sections.FINANCE -> FinanceCard { nav.tab(Routes.FINANCE) }
                     Sections.CHORES -> ChoresCard { nav.tab(Routes.CHORES) }
-                    Sections.FITNESS -> SoonCard("Fitness", "Gym and walks", "Stage 2", Lt.Fitness) { nav.tab(Routes.FITNESS) }
+                    Sections.FITNESS -> FitnessCard { nav.tab(Routes.FITNESS) }
                     Sections.INVESTMENTS -> SoonCard("Investments", "Mutual funds and SIPs", "Stage 3", Lt.Investments) { nav.navigate(Routes.soon("Investments")) }
                     Sections.PROJECTS -> SoonCard("Projects", "Tasks, notes and deadlines", "Stage 3", Lt.Projects) { nav.navigate(Routes.soon("Projects")) }
                 }
@@ -145,6 +148,37 @@ private fun ChoresCard(onOpen: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (overdue > 0) Pill("$overdue overdue", idle = Lt.Ink, idleInk = Color.White)
             if (habits.isNotEmpty()) Pill("$habitsDone/${habits.size} habits", idle = Color.White, idleInk = Lt.Ink)
+        }
+    }
+}
+
+@Composable
+private fun FitnessCard(onOpen: () -> Unit) {
+    val st = app().store
+    val workouts by st.workouts.collectAsStateWithLifecycle()
+    val walks by st.walks.collectAsStateWithLifecycle()
+    val from = FitnessOps.weekStart(today())
+    val sessions = workouts.count { it.date >= from }
+    val weekWalks = walks.filter { it.date >= from }
+    val km = weekWalks.sumOf { it.distanceM }
+    val minutes = weekWalks.sumOf { it.minutes }
+
+    BigCard(Lt.Fitness, onClick = onOpen) {
+        CardHeader("Fitness", onOpen)
+        Spacer(Modifier.height(28.dp))
+        Text("This week", style = MaterialTheme.typography.bodyMedium)
+        Text(if (sessions == 1) "1 gym session" else "$sessions gym sessions", style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill(
+                when {
+                    weekWalks.isEmpty() -> "No walks yet"
+                    km > 0 -> "Walked ${formatKm(km)}"
+                    else -> "Walked ${formatMinutes(minutes)}"
+                },
+                idle = Color.White, idleInk = Lt.Ink,
+            )
+            if (workouts.any { it.finishedAt == null }) Pill("Session in progress", idle = Lt.Ink, idleInk = Color.White)
         }
     }
 }

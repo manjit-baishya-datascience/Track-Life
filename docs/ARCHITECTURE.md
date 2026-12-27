@@ -29,7 +29,7 @@ Screens (ui/*)  ──reads──▶  Store (live copy of every table)  ◀─�
 | `data` | Room entities, DAOs, the database, settings (DataStore), `Store`, calculations |
 | `ui/theme` | Colours and typography |
 | `ui/components` | Shared composables: cards, pills, fields, pickers, the screen frame |
-| `ui/home`, `ui/finance`, `ui/chores`, `ui/more` | One package per section |
+| `ui/home`, `ui/finance`, `ui/chores`, `ui/fitness`, `ui/more` | One package per section |
 | `ui/Nav.kt` | Routes, the navigation graph, the bottom bar and the add sheet |
 | `reminders` | Alarm scheduling and notifications |
 | `backup` | Backup, restore, CSV export and the weekly backup worker |
@@ -45,6 +45,7 @@ Screens (ui/*)  ──reads──▶  Store (live copy of every table)  ◀─�
   (transaction splits, checklist steps) are replaced together with their parent.
 - **Account balances are never stored.** They are computed from the opening balance and
   the transactions, so they cannot drift.
+- **Weights** are stored in grams and **distances** in metres, as whole numbers.
 - **Schema versions** are exported to `app/schemas`. Changing a table means raising the
   database version and adding a migration.
 

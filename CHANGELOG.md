@@ -6,12 +6,27 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+Stage 2 of 4: Fitness.
+
 ### Added
-- Unit tests for money formatting, budget periods, balances, lent/borrowed totals,
-  repeat intervals and habit streaks.
-- Continuous integration: every push runs the tests and builds the app.
-- Project documents: licence, changelog, architecture notes, contributing guide,
-  security policy, issue and pull request templates.
+- **Gym sessions:** log sets with weight and reps and tick each one off. Every exercise
+  shows what you did last time, and a typed weight fills the sets below it.
+- **Routines:** saved lists of exercises with sets and reps. Starting a session from a
+  routine prepares the sets with the weights from last time.
+- **Exercise list:** 25 starter exercises grouped by muscle; add, rename or remove your own.
+- **Walk log:** minutes, distance and steps, whichever you know.
+- **History:** sessions and walks together, newest first.
+- Fitness card on Home with this week's sessions and walking distance.
+- Gym session and Walk in the "+" sheet.
+- CSV export now also writes gym sets and walks.
+- Unit tests, a build check on every push, and project documents (licence, architecture
+  notes, contributing guide, security policy).
+
+### Changed
+- The database is now version 2. Existing data is kept when updating from 0.1.
+- Changes typed quickly are now saved strictly in the order they were made.
 
 ### Fixed
 - Amounts of one lakh and above are now always grouped the Indian way (₹1,23,456),
@@ -34,5 +49,6 @@ First version (stage 1 of 4).
 - **Backup:** weekly backup to a chosen folder, optional password encryption (AES-256),
   restore, and CSV export.
 
-[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/manjit-baishya-datascience/Track-Life/releases/tag/v0.1.0

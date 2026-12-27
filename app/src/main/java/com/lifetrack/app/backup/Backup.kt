@@ -12,6 +12,8 @@ import com.lifetrack.app.App
 import com.lifetrack.app.data.DB_NAME
 import com.lifetrack.app.data.categoryLabel
 import com.lifetrack.app.util.formatMoney
+import com.lifetrack.app.util.kgInput
+import com.lifetrack.app.util.kmInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.security.SecureRandom
@@ -153,7 +155,29 @@ object Backup {
                 done.append(csv(LocalDate.ofEpochDay(c.doneDate), t.kind.label, t.title, t.areaId?.let { areas[it]?.name }))
             }
             writeToFolder(app, s.backupFolder, "lifetrack-chores-done-$stamp.csv", "text/csv", done.toString().toByteArray())
-            "2 CSV files"
+
+            val exercises = st.exercises.value.associateBy { it.id }
+            val sessions = st.workouts.value.associateBy { it.id }
+            val gym = StringBuilder(csv("Date", "Session", "Exercise", "Set", "Weight (kg)", "Reps"))
+            val doneSets = st.workoutSets.value.filter { it.done && it.workoutId in sessions }
+                .sortedWith(compareByDescending<com.lifetrack.app.data.WorkoutSet> { sessions.getValue(it.workoutId).date }.thenBy { it.workoutId }.thenBy { it.exIndex }.thenBy { it.setNo })
+            var number = 0
+            var previous: Pair<String, Int>? = null
+            for (set in doneSets) {
+                val w = sessions.getValue(set.workoutId)
+                val group = set.workoutId to set.exIndex
+                number = if (group == previous) number + 1 else 1
+                previous = group
+                gym.append(csv(LocalDate.ofEpochDay(w.date), w.name, exercises[set.exerciseId]?.name, number, kgInput(set.weightG).ifEmpty { "0" }, set.reps))
+            }
+            writeToFolder(app, s.backupFolder, "lifetrack-gym-$stamp.csv", "text/csv", gym.toString().toByteArray())
+
+            val walked = StringBuilder(csv("Date", "Minutes", "Distance (km)", "Steps", "Note"))
+            for (w in st.walks.value) {
+                walked.append(csv(LocalDate.ofEpochDay(w.date), w.minutes, kmInput(w.distanceM).ifEmpty { "0" }, w.steps, w.note))
+            }
+            writeToFolder(app, s.backupFolder, "lifetrack-walks-$stamp.csv", "text/csv", walked.toString().toByteArray())
+            "4 CSV files"
         }
     }
 

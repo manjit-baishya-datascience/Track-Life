@@ -58,7 +58,7 @@ fun MoreScreen(nav: NavController) {
         ).forEach { (name, stage) ->
             item { RowCard(name, onClick = { nav.navigate(Routes.soon(name)) }) { Pill(stage) } }
         }
-        item { Text("Life Track 0.1 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
+        item { Text("Life Track 0.2 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

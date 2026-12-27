@@ -1,7 +1,14 @@
 package com.lifetrack.app
 
 import com.lifetrack.app.util.budgetPeriod
+import com.lifetrack.app.util.formatKg
+import com.lifetrack.app.util.formatKm
+import com.lifetrack.app.util.formatMinutes
 import com.lifetrack.app.util.formatMoney
+import com.lifetrack.app.util.kgInput
+import com.lifetrack.app.util.kmInput
+import com.lifetrack.app.util.parseKg
+import com.lifetrack.app.util.parseKm
 import com.lifetrack.app.util.formatTime
 import com.lifetrack.app.util.moneyInput
 import com.lifetrack.app.util.parseMoney
@@ -61,5 +68,34 @@ class FormatTest {
     @Test
     fun `budget start day beyond the month length falls on the last day`() {
         assertEquals(day(2027, 1, 31) to day(2027, 2, 27), budgetPeriod(31, day(2027, 2, 15)))
+    }
+
+    @Test
+    fun `weights are kept in grams and shown in kg`() {
+        assertEquals("40 kg", formatKg(40_000))
+        assertEquals("42.5 kg", formatKg(42_500))
+        assertEquals("0 kg", formatKg(0))
+        assertEquals("", kgInput(0))
+        assertEquals("42.5", kgInput(42_500))
+        assertEquals(42_500, parseKg("42.5"))
+        assertEquals(100_000, parseKg(" 100 "))
+        assertNull(parseKg("-5"))
+        assertNull(parseKg("heavy"))
+    }
+
+    @Test
+    fun `distances are kept in metres and shown in km`() {
+        assertEquals("2.5 km", formatKm(2_500))
+        assertEquals("3 km", formatKm(3_000))
+        assertEquals("1.23 km", formatKm(1_234))
+        assertEquals("1.234", kmInput(1_234))
+        assertEquals(2_500, parseKm("2.5"))
+    }
+
+    @Test
+    fun `minutes read naturally`() {
+        assertEquals("45 min", formatMinutes(45))
+        assertEquals("1 h", formatMinutes(60))
+        assertEquals("1 h 15 min", formatMinutes(75))
     }
 }

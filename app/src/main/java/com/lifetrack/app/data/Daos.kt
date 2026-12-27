@@ -109,6 +109,72 @@ interface TaskDao {
 }
 
 @Dao
+interface FitnessDao {
+    @Query("SELECT * FROM exercises WHERE deleted = 0 ORDER BY name")
+    fun exercises(): Flow<List<Exercise>>
+
+    @Query("SELECT * FROM routines WHERE deleted = 0 ORDER BY name")
+    fun routines(): Flow<List<Routine>>
+
+    @Query("SELECT * FROM routine_exercises ORDER BY position")
+    fun routineExercises(): Flow<List<RoutineExercise>>
+
+    @Query("SELECT * FROM workouts WHERE deleted = 0 ORDER BY date DESC, startedAt DESC")
+    fun workouts(): Flow<List<Workout>>
+
+    @Query("SELECT s.* FROM workout_sets s JOIN workouts w ON w.id = s.workoutId WHERE w.deleted = 0 ORDER BY s.exIndex, s.setNo")
+    fun workoutSets(): Flow<List<WorkoutSet>>
+
+    @Query("SELECT * FROM walks WHERE deleted = 0 ORDER BY date DESC, createdAt DESC")
+    fun walks(): Flow<List<Walk>>
+
+    @Query("SELECT COUNT(*) FROM exercises")
+    suspend fun exerciseCount(): Int
+
+    @Upsert suspend fun save(item: Exercise)
+    @Upsert suspend fun saveExercises(items: List<Exercise>)
+    @Upsert suspend fun save(item: Routine)
+    @Upsert suspend fun saveRoutineExercises(items: List<RoutineExercise>)
+    @Upsert suspend fun save(item: Workout)
+    @Upsert suspend fun save(item: WorkoutSet)
+    @Upsert suspend fun saveSets(items: List<WorkoutSet>)
+    @Upsert suspend fun save(item: Walk)
+
+    @Query("DELETE FROM routine_exercises WHERE routineId = :routineId")
+    suspend fun clearRoutineExercises(routineId: String)
+
+    @Query("DELETE FROM workout_sets WHERE id = :id")
+    suspend fun deleteSet(id: String)
+
+    @Query("DELETE FROM workout_sets WHERE workoutId = :workoutId AND exIndex = :exIndex")
+    suspend fun deleteExerciseSets(workoutId: String, exIndex: Int)
+
+    @Query("DELETE FROM workout_sets WHERE workoutId = :workoutId AND done = 0")
+    suspend fun deleteUntickedSets(workoutId: String)
+
+    @Transaction
+    suspend fun saveRoutine(routine: Routine, lines: List<RoutineExercise>) {
+        save(routine)
+        clearRoutineExercises(routine.id)
+        saveRoutineExercises(lines)
+    }
+
+    /** Starts a session: the session row and its prepared sets, as one step. */
+    @Transaction
+    suspend fun startWorkout(workout: Workout, sets: List<WorkoutSet>) {
+        save(workout)
+        saveSets(sets)
+    }
+
+    /** Ends a session: sets that were never ticked are dropped. */
+    @Transaction
+    suspend fun finishWorkout(workout: Workout) {
+        deleteUntickedSets(workout.id)
+        save(workout)
+    }
+}
+
+@Dao
 interface HomeDao {
     @Query("SELECT * FROM home_cards ORDER BY position")
     fun cards(): Flow<List<HomeCard>>
