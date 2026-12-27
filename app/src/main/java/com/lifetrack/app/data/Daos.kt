@@ -175,6 +175,43 @@ interface FitnessDao {
 }
 
 @Dao
+interface InvestDao {
+    @Query("SELECT * FROM investments WHERE deleted = 0 ORDER BY name")
+    fun investments(): Flow<List<Investment>>
+
+    @Query("SELECT e.* FROM investment_entries e JOIN investments i ON i.id = e.investmentId WHERE e.deleted = 0 AND i.deleted = 0 ORDER BY e.date DESC, e.createdAt DESC")
+    fun entries(): Flow<List<InvestEntry>>
+
+    @Query("SELECT p.* FROM sip_plans p JOIN investments i ON i.id = p.investmentId WHERE p.deleted = 0 AND i.deleted = 0 ORDER BY p.nextDate")
+    fun sips(): Flow<List<SipPlan>>
+
+    @Query("SELECT * FROM investments WHERE deleted = 0")
+    suspend fun allInvestments(): List<Investment>
+
+    @Query("SELECT p.* FROM sip_plans p JOIN investments i ON i.id = p.investmentId WHERE p.deleted = 0 AND i.deleted = 0")
+    suspend fun allSips(): List<SipPlan>
+
+    @Upsert suspend fun save(item: Investment)
+    @Upsert suspend fun save(item: InvestEntry)
+    @Upsert suspend fun save(item: SipPlan)
+
+    /** Records this month's SIP instalment and moves the plan to the next month, as one step. */
+    @Transaction
+    suspend fun logSip(entry: InvestEntry, plan: SipPlan) {
+        save(entry)
+        save(plan)
+    }
+}
+
+@Dao
+interface ProjectDao {
+    @Query("SELECT * FROM projects WHERE deleted = 0 ORDER BY done, deadline IS NULL, deadline, name")
+    fun projects(): Flow<List<Project>>
+
+    @Upsert suspend fun save(item: Project)
+}
+
+@Dao
 interface HomeDao {
     @Query("SELECT * FROM home_cards ORDER BY position")
     fun cards(): Flow<List<HomeCard>>

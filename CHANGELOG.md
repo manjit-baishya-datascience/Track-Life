@@ -6,6 +6,25 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Stage 3 of 4: Investments and Projects.
+
+### Added
+- **Investments:** funds, stocks, deposits and other holdings. Log money invested,
+  withdrawals and dividends; type in the current value to see gain and return.
+- **SIP plans:** a monthly amount and day. A SIP that is due can be logged with one tap,
+  which records the instalment and moves the plan to the next month.
+- **Maturity dates** with an optional reminder on the day.
+- Reminders for SIPs that are due and investments that mature.
+- **Projects:** a name, deadline, notes and their own tasks with a progress bar.
+  Project tasks also appear under Chores.
+- Investments and Projects cards on Home, and both sections under More.
+- CSV export now also writes investment entries.
+
+### Changed
+- The database is now version 3. Existing data is kept when updating.
+
 ## [0.2.0] - 2026-12-28
 
 Stage 2 of 4: Fitness.
@@ -49,6 +68,7 @@ First version (stage 1 of 4).
 - **Backup:** weekly backup to a chosen folder, optional password encryption (AES-256),
   restore, and CSV export.
 
-[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/manjit-baishya-datascience/Track-Life/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/manjit-baishya-datascience/Track-Life/releases/tag/v0.1.0

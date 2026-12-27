@@ -5,6 +5,10 @@ import com.lifetrack.app.data.AccountType
 import com.lifetrack.app.data.Category
 import com.lifetrack.app.data.CategoryKind
 import com.lifetrack.app.data.FitnessOps
+import com.lifetrack.app.data.InvestEntry
+import com.lifetrack.app.data.InvestEntryType
+import com.lifetrack.app.data.InvestOps
+import com.lifetrack.app.data.Investment
 import com.lifetrack.app.data.RepeatUnit
 import com.lifetrack.app.data.TaskCompletion
 import com.lifetrack.app.data.TaskOps
@@ -15,10 +19,13 @@ import com.lifetrack.app.data.Workout
 import com.lifetrack.app.data.WorkoutSet
 import com.lifetrack.app.data.balances
 import com.lifetrack.app.data.categoryLabel
+import com.lifetrack.app.data.formatPercent
 import com.lifetrack.app.data.personBalances
 import com.lifetrack.app.data.spentByCategory
 import com.lifetrack.app.data.totalOf
+import com.lifetrack.app.ui.projects.deadlineText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 
@@ -169,5 +176,67 @@ class CalcTest {
         assertEquals(listOf(45_000 to 10, 45_000 to 9), again.map { it.weightG to it.reps })
         val first = FitnessOps.prepareSets("new", "curl", 0, count = null, reps = 10, listOf(older, newer), logged)
         assertEquals(listOf(0 to 10), first.map { it.weightG to it.reps })
+    }
+
+    // ---------- Investments ----------
+
+    private fun entry(inv: String, type: InvestEntryType, rupees: Long) =
+        InvestEntry(investmentId = inv, date = 100, type = type, amount = rupees * 100)
+
+    private val fund = Investment(id = "fund", name = "Index fund", currentValue = 13_000_00)
+    private val deposit = Investment(id = "fd", name = "Deposit")
+    private val moves = listOf(
+        entry("fund", InvestEntryType.BUY, 10_000), entry("fund", InvestEntryType.BUY, 2_000),
+        entry("fund", InvestEntryType.SELL, 1_000), entry("fund", InvestEntryType.DIVIDEND, 500),
+        entry("fd", InvestEntryType.BUY, 50_000),
+    )
+
+    @Test
+    fun `gain counts withdrawals and dividends`() {
+        val t = InvestOps.totals(fund, moves)
+        assertEquals(12_000_00L, t.bought)
+        assertEquals(11_000_00L, t.invested)
+        // worth 13,000 + took out 1,000 + dividends 500 - put in 12,000
+        assertEquals(2_500_00L, t.gain)
+        assertEquals("20.8%", formatPercent(t.returnPercent!!))
+    }
+
+    @Test
+    fun `no gain is shown until a current value is entered`() {
+        val t = InvestOps.totals(deposit, moves)
+        assertEquals(50_000_00L, t.invested)
+        assertNull(t.gain)
+        assertNull(t.returnPercent)
+    }
+
+    @Test
+    fun `the total counts holdings without a value at the money inside them`() {
+        val (total, hasValues) = InvestOps.portfolio(listOf(fund, deposit), moves)
+        assertEquals(61_000_00L, total.invested)
+        assertEquals(63_000_00L, total.value)
+        assertEquals(2_500_00L, total.gain)
+        assertEquals(true, hasValues)
+        assertEquals(false, InvestOps.portfolio(listOf(deposit), moves).second)
+    }
+
+    @Test
+    fun `sip dates move month by month and fit short months`() {
+        fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).toEpochDay()
+        assertEquals(day(2027, 1, 5), InvestOps.sipDateOnOrAfter(day(2026, 12, 28), 5))
+        assertEquals(day(2026, 12, 28), InvestOps.sipDateOnOrAfter(day(2026, 12, 28), 28))
+        assertEquals(day(2027, 2, 5), InvestOps.nextSipDate(day(2027, 1, 5), 5))
+        assertEquals(day(2027, 2, 28), InvestOps.nextSipDate(day(2027, 1, 31), 31))
+        assertEquals(day(2027, 3, 31), InvestOps.nextSipDate(day(2027, 2, 28), 31))
+    }
+
+    // ---------- Projects ----------
+
+    @Test
+    fun `deadlines read naturally`() {
+        assertEquals("Due today", deadlineText(100, 100))
+        assertEquals("Due tomorrow", deadlineText(101, 100))
+        assertEquals("Due in 5 days", deadlineText(105, 100))
+        assertEquals("1 day late", deadlineText(99, 100))
+        assertEquals("3 days late", deadlineText(97, 100))
     }
 }

@@ -20,6 +20,7 @@ import com.lifetrack.app.data.Settings
 import com.lifetrack.app.data.Task
 import com.lifetrack.app.data.TaskKind
 import com.lifetrack.app.data.TaskOps
+import com.lifetrack.app.util.formatMoney
 import com.lifetrack.app.util.formatTime
 import com.lifetrack.app.util.toMillis
 import com.lifetrack.app.util.today
@@ -43,7 +44,31 @@ object Reminders {
     private const val ID_MORNING = 1001
     private const val ID_EVENING = 1002
 
-    private class Event(val at: Long, val kind: Int, val task: Task? = null) // kind: 0 task, 1 morning, 2 evening
+    /** kind: 0 task, 1 morning, 2 evening, 3 a plain note with its own title and text (SIP, maturity) */
+    private class Event(val at: Long, val kind: Int, val task: Task? = null, val title: String = "", val text: String = "", val id: Int = 0)
+
+    /** SIP instalments and maturity dates, announced at 9:00 AM on the day (after quiet hours). */
+    private suspend fun moneyEvents(app: App, s: Settings): List<Event> {
+        val investments = app.db.invest().allInvestments()
+        val names = investments.associate { it.id to it.name }
+        val sips = app.db.invest().allSips().filter { it.active && it.reminder }.map {
+            Event(
+                outsideQuiet(it.nextDate, DEFAULT_TIME, s), 3,
+                title = "SIP due: ${names[it.investmentId] ?: "Investment"}",
+                text = "${formatMoney(it.amount)} today. Open Investments to log it.",
+                id = ("sip" + it.id + it.nextDate).hashCode(),
+            )
+        }
+        val maturing = investments.filter { it.maturityReminder && it.maturityDate != null }.map {
+            Event(
+                outsideQuiet(it.maturityDate!!, DEFAULT_TIME, s), 3,
+                title = "${it.name} matures today",
+                text = "Decide whether to renew it or withdraw the money.",
+                id = ("mat" + it.id).hashCode(),
+            )
+        }
+        return sips + maturing
+    }
 
     fun createChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -119,7 +144,8 @@ object Reminders {
         val tasks = app.db.tasks().allTasks()
         val doneToday = app.db.tasks().completionsOn(today()).map { it.taskId }.toSet()
         // If nothing is coming up, still wake once a day so far-away tasks are picked up.
-        val next = events(tasks, doneToday, s, now, now + 3 * DAY).minOfOrNull { it.at } ?: (now + DAY)
+        val money = moneyEvents(app, s).filter { it.at > now && it.at <= now + 3 * DAY }
+        val next = (events(tasks, doneToday, s, now, now + 3 * DAY) + money).minOfOrNull { it.at } ?: (now + DAY)
         setAlarm(ctx, next, pending(ctx, ACTION_CHECK))
     }
 
@@ -137,6 +163,7 @@ object Reminders {
         if (due.any { it.kind == 2 }) {
             notifyPlain(ctx, ID_EVENING, "Log your day", "Add today's expenses and tick off what you did.")
         }
+        moneyEvents(app, s).filter { it.at > from && it.at <= now }.forEach { notifyPlain(ctx, it.id, it.title, it.text) }
         app.prefs.update { it.copy(lastReminderCheck = now) }
         schedule(ctx)
     }

@@ -73,11 +73,15 @@ import com.lifetrack.app.ui.fitness.StartWorkoutScreen
 import com.lifetrack.app.ui.fitness.WalkEditScreen
 import com.lifetrack.app.ui.fitness.WorkoutScreen
 import com.lifetrack.app.ui.home.HomeScreen
+import com.lifetrack.app.ui.invest.InvestmentScreen
+import com.lifetrack.app.ui.invest.InvestmentsScreen
 import com.lifetrack.app.ui.more.BackupScreen
 import com.lifetrack.app.ui.more.ComingSoonScreen
 import com.lifetrack.app.ui.more.HomeCardsScreen
 import com.lifetrack.app.ui.more.MoreScreen
 import com.lifetrack.app.ui.more.SettingsScreen
+import com.lifetrack.app.ui.projects.ProjectScreen
+import com.lifetrack.app.ui.projects.ProjectsScreen
 import com.lifetrack.app.ui.theme.Lt
 
 /** Names of all screens. "txn?id=..." means the screen can receive extra information. */
@@ -99,6 +103,8 @@ object Routes {
     const val BACKUP = "backup"
     const val HOME_CARDS = "homeCards"
     const val START_WORKOUT = "startWorkout"
+    const val INVESTMENTS = "investments"
+    const val PROJECTS = "projects"
 
     private fun withQuery(base: String, vararg parts: String?): String {
         val q = parts.filterNotNull()
@@ -109,8 +115,11 @@ object Routes {
         withQuery("txn", id?.let { "id=$it" }, type?.let { "type=$it" }, person?.let { "person=$it" })
 
     fun account(id: String? = null) = "account" + (id?.let { "?id=$it" } ?: "")
-    fun task(id: String? = null, kind: String? = null) =
-        withQuery("task", id?.let { "id=$it" }, kind?.let { "kind=$it" })
+    fun task(id: String? = null, kind: String? = null, project: String? = null) =
+        withQuery("task", id?.let { "id=$it" }, kind?.let { "kind=$it" }, project?.let { "project=$it" })
+
+    fun investment(id: String) = "investment/$id"
+    fun project(id: String) = "project/$id"
 
     fun workout(id: String) = "workout/$id"
     fun routine(id: String? = null) = "routine" + (id?.let { "?id=$it" } ?: "")
@@ -153,9 +162,14 @@ private fun NavGraphBuilder.screens(nav: NavController) {
     composable(Routes.GOALS) { GoalsScreen(back) }
     composable(Routes.PEOPLE) { PeopleScreen(nav) }
 
-    composable("task?id={id}&kind={kind}", arguments = listOf(optional("id"), optional("kind"))) {
-        TaskEditScreen(it.arguments?.getString("id"), it.arguments?.getString("kind"), back)
+    composable("task?id={id}&kind={kind}&project={project}", arguments = listOf(optional("id"), optional("kind"), optional("project"))) {
+        TaskEditScreen(it.arguments?.getString("id"), it.arguments?.getString("kind"), back, it.arguments?.getString("project"))
     }
+
+    composable(Routes.INVESTMENTS) { InvestmentsScreen(nav) }
+    composable("investment/{id}") { InvestmentScreen(it.arguments?.getString("id") ?: "", back) }
+    composable(Routes.PROJECTS) { ProjectsScreen(nav) }
+    composable("project/{id}") { ProjectScreen(it.arguments?.getString("id") ?: "", nav) }
 
     composable(Routes.START_WORKOUT) { StartWorkoutScreen(nav) }
     composable("workout/{id}") { WorkoutScreen(it.arguments?.getString("id") ?: "", nav) }

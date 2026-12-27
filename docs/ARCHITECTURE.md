@@ -29,7 +29,7 @@ Screens (ui/*)  ──reads──▶  Store (live copy of every table)  ◀─�
 | `data` | Room entities, DAOs, the database, settings (DataStore), `Store`, calculations |
 | `ui/theme` | Colours and typography |
 | `ui/components` | Shared composables: cards, pills, fields, pickers, the screen frame |
-| `ui/home`, `ui/finance`, `ui/chores`, `ui/fitness`, `ui/more` | One package per section |
+| `ui/home`, `ui/finance`, `ui/chores`, `ui/fitness`, `ui/invest`, `ui/projects`, `ui/more` | One package per section |
 | `ui/Nav.kt` | Routes, the navigation graph, the bottom bar and the add sheet |
 | `reminders` | Alarm scheduling and notifications |
 | `backup` | Backup, restore, CSV export and the weekly backup worker |
@@ -52,7 +52,7 @@ Screens (ui/*)  ──reads──▶  Store (live copy of every table)  ◀─�
 ## Reminders
 
 Reminders use a single alarm. `Reminders.schedule` works out the next moment something
-needs announcing (a task, a habit, the morning summary or the evening reminder) and sets
+needs announcing (a task, a habit, a SIP instalment, a maturity date, the morning summary or the evening reminder) and sets
 one exact alarm for it. When it rings, `Reminders.check` announces everything that became
 due since the last check, records the time, and schedules the next alarm. The alarm is
 re-created after a restart of the phone and whenever tasks or reminder settings change.

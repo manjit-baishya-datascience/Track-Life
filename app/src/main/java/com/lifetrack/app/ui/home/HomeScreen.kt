@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.lifetrack.app.data.FitnessOps
+import com.lifetrack.app.data.InvestOps
 import com.lifetrack.app.data.Sections
 import com.lifetrack.app.data.TaskKind
 import com.lifetrack.app.data.TxnType
@@ -33,6 +34,7 @@ import com.lifetrack.app.ui.components.Pill
 import com.lifetrack.app.ui.components.Screen
 import com.lifetrack.app.ui.components.app
 import com.lifetrack.app.ui.components.money
+import com.lifetrack.app.ui.projects.deadlineText
 import com.lifetrack.app.ui.tab
 import com.lifetrack.app.ui.theme.Lt
 import com.lifetrack.app.util.budgetPeriod
@@ -76,8 +78,8 @@ fun HomeScreen(nav: NavController) {
                     Sections.FINANCE -> FinanceCard { nav.tab(Routes.FINANCE) }
                     Sections.CHORES -> ChoresCard { nav.tab(Routes.CHORES) }
                     Sections.FITNESS -> FitnessCard { nav.tab(Routes.FITNESS) }
-                    Sections.INVESTMENTS -> SoonCard("Investments", "Mutual funds and SIPs", "Stage 3", Lt.Investments) { nav.navigate(Routes.soon("Investments")) }
-                    Sections.PROJECTS -> SoonCard("Projects", "Tasks, notes and deadlines", "Stage 3", Lt.Projects) { nav.navigate(Routes.soon("Projects")) }
+                    Sections.INVESTMENTS -> InvestmentsCard { nav.navigate(Routes.INVESTMENTS) }
+                    Sections.PROJECTS -> ProjectsCard { nav.navigate(Routes.PROJECTS) }
                 }
             }
         }
@@ -183,16 +185,69 @@ private fun FitnessCard(onOpen: () -> Unit) {
     }
 }
 
-/** Card for a section that is not built yet. */
 @Composable
-private fun SoonCard(title: String, text: String, stage: String, color: Color, onOpen: () -> Unit) {
-    BigCard(color, onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(text, style = MaterialTheme.typography.bodyMedium)
+private fun InvestmentsCard(onOpen: () -> Unit) {
+    val st = app().store
+    val investments by st.investments.collectAsStateWithLifecycle()
+    val entries by st.investEntries.collectAsStateWithLifecycle()
+    val sips by st.sips.collectAsStateWithLifecycle()
+    val (total, hasValues) = InvestOps.portfolio(investments, entries)
+    val today = today()
+    val due = sips.count { it.active && it.nextDate <= today }
+    val next = sips.filter { it.active && it.nextDate > today }.minOfOrNull { it.nextDate }
+
+    BigCard(Lt.Investments, onClick = onOpen) {
+        CardHeader("Investments", onOpen)
+        Spacer(Modifier.height(28.dp))
+        Text("Invested", style = MaterialTheme.typography.bodyMedium)
+        Text(money(total.invested), style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val gain = total.gain
+            if (hasValues && gain != null) {
+                Pill(if (gain >= 0) "Gain ${money(gain)}" else "Loss ${money(-gain)}", idle = Color.White, idleInk = Lt.Ink)
             }
-            Pill(stage, idle = Lt.Ink, idleInk = Color.White)
+            when {
+                due > 0 -> Pill(if (due == 1) "1 SIP due" else "$due SIPs due", idle = Lt.Ink, idleInk = Color.White)
+                next != null -> Pill("Next SIP ${formatShortDate(next)}", idle = Color.White, idleInk = Lt.Ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectsCard(onOpen: () -> Unit) {
+    val st = app().store
+    val projects by st.projects.collectAsStateWithLifecycle()
+    val tasks by st.tasks.collectAsStateWithLifecycle()
+    val today = today()
+    val active = projects.filter { !it.done }
+    val ids = active.map { it.id }.toSet()
+    val openTasks = tasks.count { it.projectId in ids && !it.done }
+    val nearest = active.filter { it.deadline != null }.minByOrNull { it.deadline!! }
+
+    BigCard(Lt.Projects, onClick = onOpen) {
+        CardHeader("Projects", onOpen)
+        Spacer(Modifier.height(28.dp))
+        Text("In progress", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            when (active.size) {
+                0 -> "No projects yet"
+                1 -> "1 project"
+                else -> "${active.size} projects"
+            },
+            style = MaterialTheme.typography.headlineLarge,
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (active.isNotEmpty()) Pill(if (openTasks == 1) "1 open task" else "$openTasks open tasks", idle = Color.White, idleInk = Lt.Ink)
+            if (nearest != null) {
+                val late = nearest.deadline!! < today
+                Pill(
+                    "${nearest.name}: ${deadlineText(nearest.deadline, today).lowercase()}",
+                    idle = if (late) Lt.Ink else Color.White, idleInk = if (late) Color.White else Lt.Ink,
+                )
+            }
         }
     }
 }

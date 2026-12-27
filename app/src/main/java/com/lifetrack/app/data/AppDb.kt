@@ -15,17 +15,23 @@ const val DB_NAME = "lifetrack.db"
         SavingsGoal::class, GoalDeposit::class, Person::class,
         Area::class, Task::class, Subtask::class, TaskCompletion::class,
         Exercise::class, Routine::class, RoutineExercise::class, Workout::class, WorkoutSet::class, Walk::class,
+        Investment::class, InvestEntry::class, SipPlan::class, Project::class,
         HomeCard::class,
     ],
     // Raise this number whenever a table changes, and say below how to get from the old version to the new one.
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)], // 2: fitness tables
+    version = 3,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), // 2: fitness tables
+        AutoMigration(from = 2, to = 3), // 3: investments and projects
+    ],
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
     abstract fun finance(): FinanceDao
     abstract fun tasks(): TaskDao
     abstract fun fitness(): FitnessDao
+    abstract fun invest(): InvestDao
+    abstract fun projects(): ProjectDao
     abstract fun home(): HomeDao
 
     companion object {

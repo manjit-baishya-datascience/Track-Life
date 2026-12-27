@@ -35,6 +35,12 @@ class Store(db: AppDb, prefs: Prefs, private val scope: CoroutineScope) {
     val workoutSets = db.fitness().workoutSets().live()
     val walks = db.fitness().walks().live()
 
+    val investments = db.invest().investments().live()
+    val investEntries = db.invest().entries().live()
+    val sips = db.invest().sips().live()
+
+    val projects = db.projects().projects().live()
+
     val homeCards = db.home().cards().live()
 
     /** null until the settings have been read from disk. */

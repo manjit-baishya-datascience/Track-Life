@@ -283,6 +283,78 @@ data class Walk(
     val deleted: Boolean = false,
 )
 
+// ---------- Investments ----------
+
+enum class InvestKind(val label: String) {
+    MUTUAL_FUND("Mutual fund"), STOCK("Stock"), FIXED_DEPOSIT("Fixed deposit"), GOLD("Gold"), OTHER("Other")
+}
+
+enum class InvestEntryType(val label: String) {
+    BUY("Invested"), SELL("Withdrawn"), DIVIDEND("Dividend")
+}
+
+/** One fund, deposit or other holding. */
+@Entity(tableName = "investments")
+data class Investment(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val kind: InvestKind = InvestKind.MUTUAL_FUND,
+    /** What it is worth now, typed in by hand. Empty until you enter it. */
+    val currentValue: Long? = null,
+    /** The day the value above was entered. */
+    val valueDate: Long? = null,
+    val maturityDate: Long? = null,
+    val maturityReminder: Boolean = false,
+    val note: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/** Money put in, taken out, or a dividend received. */
+@Entity(tableName = "investment_entries", indices = [Index("investmentId")])
+data class InvestEntry(
+    @PrimaryKey val id: String = newId(),
+    val investmentId: String,
+    val date: Long,
+    val type: InvestEntryType,
+    val amount: Long,
+    val note: String = "",
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+/** A monthly SIP. nextDate is the next instalment that has not been logged yet. */
+@Entity(tableName = "sip_plans", indices = [Index("investmentId")])
+data class SipPlan(
+    @PrimaryKey val id: String = newId(),
+    val investmentId: String,
+    val amount: Long,
+    val dayOfMonth: Int,
+    val nextDate: Long,
+    val reminder: Boolean = true,
+    val active: Boolean = true,
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
+// ---------- Projects ----------
+
+/** A project groups tasks (see Task.projectId) with notes and an optional deadline. */
+@Entity(tableName = "projects")
+data class Project(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val notes: String = "",
+    val deadline: Long? = null,
+    val done: Boolean = false,
+    val createdAt: Long = now(),
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+)
+
 // ---------- App ----------
 
 /** Order and visibility of the big cards on the home screen. id is the section key. */

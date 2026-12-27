@@ -43,7 +43,7 @@ private val priorities = listOf(0 to "Low", 1 to "Medium", 2 to "High")
 
 /** Add or change a chore, a one-off task or a habit. */
 @Composable
-fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit) {
+fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit, projectId: String? = null) {
     val app = app()
     val st = app.store
     val tasks by st.tasks.collectAsStateWithLifecycle()
@@ -58,7 +58,8 @@ fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit) {
     var areaId by remember(k) { mutableStateOf(existing?.areaId) }
     var priority by remember(k) { mutableStateOf(existing?.priority ?: 1) }
     var notes by remember(k) { mutableStateOf(existing?.notes ?: "") }
-    var dueDate by remember(k) { mutableStateOf(if (existing != null) existing.dueDate else today()) }
+    // A new chore starts as due today; a new project task starts without a date.
+    var dueDate by remember(k) { mutableStateOf(if (existing != null) existing.dueDate else if (projectId != null) null else today()) }
     var dueTime by remember(k) { mutableStateOf(existing?.dueTime) }
     var repeatType by remember(k) { mutableStateOf(existing?.repeatType ?: if (startKind == "CHORE") RepeatType.FIXED else RepeatType.NONE) }
     var repeatEvery by remember(k) { mutableStateOf((existing?.repeatEvery ?: 1).toString()) }
@@ -76,7 +77,7 @@ fun TaskEditScreen(id: String?, startKind: String?, back: () -> Unit) {
 
     fun save() {
         val every = repeatEvery.trim().toIntOrNull()?.coerceAtLeast(1) ?: 1
-        val base = existing ?: Task(title = title, kind = kind)
+        val base = existing ?: Task(title = title, kind = kind, projectId = projectId)
         val task = if (habit) {
             base.copy(
                 title = title.trim(), kind = kind, areaId = null, notes = notes.trim(), dueDate = null, dueTime = dueTime,

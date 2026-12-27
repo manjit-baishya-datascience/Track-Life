@@ -48,17 +48,21 @@ import kotlinx.coroutines.launch
 @Composable
 fun MoreScreen(nav: NavController) {
     Screen("More") {
+        item { Label("Sections") }
+        item { RowCard("Investments", subtitle = "Funds, SIP plans, dividends, maturity dates", onClick = { nav.navigate(Routes.INVESTMENTS) }) }
+        item { RowCard("Projects", subtitle = "Goals with their own tasks, notes and deadline", onClick = { nav.navigate(Routes.PROJECTS) }) }
+        item { Label("App") }
         item { RowCard("Settings", subtitle = "App lock, hidden amounts, reminders, budget month", onClick = { nav.navigate(Routes.SETTINGS) }) }
         item { RowCard("Backup and export", subtitle = "Weekly backup, restore, CSV for Excel", onClick = { nav.navigate(Routes.BACKUP) }) }
         item { RowCard("Home cards", subtitle = "Reorder or hide the cards on the home screen", onClick = { nav.navigate(Routes.HOME_CARDS) }) }
         item { Label("Coming later") }
         listOf(
-            "Investments" to "Stage 3", "Projects" to "Stage 3", "Custom trackers" to "Stage 4",
+            "Custom trackers" to "Stage 4",
             "Weekly review" to "Stage 4", "Links between sections" to "Stage 4",
         ).forEach { (name, stage) ->
             item { RowCard(name, onClick = { nav.navigate(Routes.soon(name)) }) { Pill(stage) } }
         }
-        item { Text("Life Track 0.2 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
+        item { Text("Life Track 0.3 · works fully offline", color = Lt.Muted, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

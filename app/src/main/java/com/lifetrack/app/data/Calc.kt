@@ -141,3 +141,61 @@ object FitnessOps {
         }
     }
 }
+
+/** The numbers shown for one investment, or for all of them added up. */
+data class InvestTotals(
+    /** Money put in. */
+    val bought: Long = 0,
+    /** Money taken out. */
+    val sold: Long = 0,
+    val dividends: Long = 0,
+    /** What it is worth now; null when no value has been entered. */
+    val value: Long? = null,
+) {
+    /** Money still inside: put in minus taken out, never below zero. */
+    val invested: Long get() = (bought - sold).coerceAtLeast(0)
+
+    /** Profit or loss so far, counting withdrawals and dividends. null without a current value. */
+    val gain: Long? get() = value?.let { it + sold + dividends - bought }
+
+    /** Gain as a percentage of the money put in, for example 12.5. A simple return, not yearly. */
+    val returnPercent: Double? get() = gain?.takeIf { bought > 0 }?.let { it * 100.0 / bought }
+}
+
+object InvestOps {
+    fun totals(investment: Investment, entries: List<InvestEntry>): InvestTotals {
+        val mine = entries.filter { it.investmentId == investment.id }
+        fun sum(type: InvestEntryType) = mine.filter { it.type == type }.sumOf { it.amount }
+        return InvestTotals(sum(InvestEntryType.BUY), sum(InvestEntryType.SELL), sum(InvestEntryType.DIVIDEND), investment.currentValue)
+    }
+
+    /**
+     * Everything added up. An investment without a typed value counts at the money still inside it,
+     * so the total is not understated. hasValues says whether any real value went into it.
+     */
+    fun portfolio(investments: List<Investment>, entries: List<InvestEntry>): Pair<InvestTotals, Boolean> {
+        val all = investments.map { totals(it, entries) }
+        val total = InvestTotals(
+            bought = all.sumOf { it.bought }, sold = all.sumOf { it.sold }, dividends = all.sumOf { it.dividends },
+            value = all.sumOf { it.value ?: it.invested },
+        )
+        return total to all.any { it.value != null }
+    }
+
+    /** The first SIP date on or after [from]. Day 31 falls on the last day of shorter months. */
+    fun sipDateOnOrAfter(from: Long, dayOfMonth: Int): Long {
+        val d = LocalDate.ofEpochDay(from)
+        fun inMonth(m: LocalDate) = m.withDayOfMonth(dayOfMonth.coerceIn(1, m.lengthOfMonth()))
+        val thisMonth = inMonth(d)
+        return (if (thisMonth >= d) thisMonth else inMonth(d.withDayOfMonth(1).plusMonths(1))).toEpochDay()
+    }
+
+    /** The SIP date in the month after [date]. */
+    fun nextSipDate(date: Long, dayOfMonth: Int): Long {
+        val next = LocalDate.ofEpochDay(date).withDayOfMonth(1).plusMonths(1)
+        return next.withDayOfMonth(dayOfMonth.coerceIn(1, next.lengthOfMonth())).toEpochDay()
+    }
+}
+
+/** "12.5%" or "-3.2%" */
+fun formatPercent(value: Double): String = "%.1f%%".format(java.util.Locale.US, value)

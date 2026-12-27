@@ -45,7 +45,7 @@ class App : Application() {
             listOf(it.quietStart, it.quietEnd, it.morningTime, it.eveningTime, it.morningOn, it.eveningOn)
         }.distinctUntilChanged()
         scope.launch {
-            combine(store.tasks, reminderSettings) { _, _ -> }
+            combine(store.tasks, store.sips, store.investments, reminderSettings) { _, _, _, _ -> }
                 .debounce(800)
                 .collect { Reminders.schedule(this@App) }
         }
