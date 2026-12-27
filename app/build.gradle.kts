@@ -48,4 +48,6 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.work)
+
+    testImplementation(libs.junit)
 }

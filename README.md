@@ -1,5 +1,10 @@
 # Life Track
 
+[![Build](https://github.com/manjit-baishya-datascience/Track-Life/actions/workflows/build.yml/badge.svg)](https://github.com/manjit-baishya-datascience/Track-Life/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF)
+
 A personal Android app to track your life in one place: money, chores and habits now, with
 fitness, investments and projects to come. It works fully offline, has no ads and no account,
 and the app does not even ask for internet permission.
@@ -52,6 +57,16 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 The app runs on Android 8 and newer.
 
+## Test it
+
+The calculations (money formatting, budget periods, balances, streaks) have unit tests:
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
+Every push to GitHub also runs these tests and builds the app; see the Actions tab.
+
 ## Project layout
 
 | Path | What is in it |
@@ -66,9 +81,11 @@ The app runs on Android 8 and newer.
 | `app/src/main/java/com/lifetrack/app/ui/Nav.kt` | The list of screens, the bottom bar and the "+" sheet |
 | `app/src/main/java/com/lifetrack/app/reminders` | Notifications for chores, habits, morning and evening |
 | `app/src/main/java/com/lifetrack/app/backup` | Backup, restore and CSV export |
+| `app/src/test` | Unit tests for the calculations |
 | `app/schemas` | A record of the database structure for each version, used for safe upgrades |
 | `gradle/libs.versions.toml` | Versions of the libraries the app uses |
-| `docs/screenshots` | Screenshots used in this README |
+| `docs` | Architecture notes and the screenshots used in this README |
+| `.github` | Automatic build checks, dependency updates, issue and pull request templates |
 
 ## Built with
 
@@ -81,3 +98,14 @@ Kotlin, Jetpack Compose (Material 3), Room, DataStore, WorkManager and AndroidX 
 - Every row has an id, created/updated times and a "deleted" marker, so sync can be added later.
 - When a table changes in a later version, the database version in `AppDb.kt` goes up by one
   and a migration is added, so existing data is kept.
+
+## More documents
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is put together
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to set up and propose changes
+- [SECURITY.md](SECURITY.md): how data is protected and how to report a problem
+
+## Licence
+
+[MIT](LICENSE)

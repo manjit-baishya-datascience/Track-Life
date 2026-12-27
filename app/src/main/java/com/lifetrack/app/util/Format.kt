@@ -2,7 +2,6 @@ package com.lifetrack.app.util
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -12,13 +11,20 @@ import java.util.Locale
 
 private val IN = Locale("en", "IN")
 
-/** 12345650 paise -> "₹1,23,456.50" (Indian comma grouping). */
+/** "1234567" -> "12,34,567": the last three digits, then groups of two (lakh, crore). */
+private fun groupIndian(digits: String): String {
+    if (digits.length <= 3) return digits
+    val head = digits.dropLast(3)
+    val pairs = head.reversed().chunked(2).joinToString(",").reversed()
+    return pairs + "," + digits.takeLast(3)
+}
+
+/** 12345650 paise -> "₹1,23,456.50" (Indian comma grouping). Whole rupees are shown without ".00". */
 fun formatMoney(paise: Long): String {
-    val nf = NumberFormat.getNumberInstance(IN)
-    val whole = paise % 100 == 0L
-    nf.minimumFractionDigits = if (whole) 0 else 2
-    nf.maximumFractionDigits = if (whole) 0 else 2
-    val text = nf.format(BigDecimal(kotlin.math.abs(paise)).movePointLeft(2))
+    val abs = kotlin.math.abs(paise)
+    val rupees = groupIndian((abs / 100).toString())
+    val rest = abs % 100
+    val text = if (rest == 0L) rupees else "$rupees.%02d".format(rest)
     return (if (paise < 0) "-₹" else "₹") + text
 }
 
