@@ -1,0 +1,25 @@
+# Build output and caches
+.gradle/
+.kotlin/
+build/
+dist/
+*.apk
+*.aab
+
+# Machine-specific settings (SDK path)
+local.properties
+
+# Editors
+.idea/
+*.iml
+.vscode/
+.claude/
+
+# Signing keys: never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# OS files
+.DS_Store
+Thumbs.db

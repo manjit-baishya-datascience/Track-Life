@@ -1,0 +1,83 @@
+# Life Track
+
+A personal Android app to track your life in one place: money, chores and habits now, with
+fitness, investments and projects to come. It works fully offline, has no ads and no account,
+and the app does not even ask for internet permission.
+
+| Home | Finance | Chores |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Finance](docs/screenshots/finance.png) | ![Chores](docs/screenshots/chores.png) |
+
+## What it does (version 0.1)
+
+- **Home:** one big card per section; reorder or hide them.
+- **Finance:** accounts (cash, bank, credit card, wallet, loan), expenses, income and transfers,
+  split transactions, categories, monthly budgets with a custom start day, savings goals,
+  money lent and borrowed.
+- **Chores:** repeating chores, one-off tasks and daily habits with streaks, areas, priorities,
+  checklists, history, and reminders with Done and Snooze buttons.
+- **Privacy:** app lock with fingerprint or phone PIN, optional hidden amounts.
+- **Backup:** weekly backup to a folder you choose (optionally encrypted with a password),
+  restore, and CSV export for Excel.
+
+## Roadmap
+
+| Stage | Contents | Status |
+|---|---|---|
+| 1 | Home, Finance, Chores and habits, app lock, backup, CSV export | Done |
+| 2 | Fitness: gym sessions, routines, walks | Planned |
+| 3 | Investments (funds, SIP plans) and Projects | Planned |
+| 4 | Custom trackers, widgets, links between sections, weekly review, Health Connect | Planned |
+
+## Build it
+
+You need Java 21 and the Android SDK (platform 37). Then, in PowerShell in this folder:
+
+```powershell
+.\build.ps1
+```
+
+The app file is written to `dist\LifeTrack-<version>.apk`. With a phone connected by USB and
+USB debugging turned on, this builds and installs in one go:
+
+```powershell
+.\build.ps1 -Install
+```
+
+`local.properties` (the path to your Android SDK) is not in the repository. Create it with one line:
+
+```
+sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+```
+
+The app runs on Android 8 and newer.
+
+## Project layout
+
+| Path | What is in it |
+|---|---|
+| `app/src/main/java/com/lifetrack/app/data` | The database: tables (`Entities.kt`), queries (`Daos.kt`), settings (`Prefs.kt`), calculations (`Calc.kt`) |
+| `app/src/main/java/com/lifetrack/app/ui/theme` | All colours and text sizes (`Theme.kt`) |
+| `app/src/main/java/com/lifetrack/app/ui/components` | Shared building blocks: cards, pills, buttons, input boxes |
+| `app/src/main/java/com/lifetrack/app/ui/home` | Home screen |
+| `app/src/main/java/com/lifetrack/app/ui/finance` | Finance screens |
+| `app/src/main/java/com/lifetrack/app/ui/chores` | Chores, tasks and habits |
+| `app/src/main/java/com/lifetrack/app/ui/more` | More, Settings, Backup, Home cards |
+| `app/src/main/java/com/lifetrack/app/ui/Nav.kt` | The list of screens, the bottom bar and the "+" sheet |
+| `app/src/main/java/com/lifetrack/app/reminders` | Notifications for chores, habits, morning and evening |
+| `app/src/main/java/com/lifetrack/app/backup` | Backup, restore and CSV export |
+| `app/schemas` | A record of the database structure for each version, used for safe upgrades |
+| `gradle/libs.versions.toml` | Versions of the libraries the app uses |
+| `docs/screenshots` | Screenshots used in this README |
+
+## Built with
+
+Kotlin, Jetpack Compose (Material 3), Room, DataStore, WorkManager and AndroidX Biometric.
+
+## How the data is stored
+
+- One database file on the phone. Nothing leaves the phone unless you copy a backup yourself.
+- Money is stored in paise (whole numbers), dates as day numbers.
+- Every row has an id, created/updated times and a "deleted" marker, so sync can be added later.
+- When a table changes in a later version, the database version in `AppDb.kt` goes up by one
+  and a migration is added, so existing data is kept.

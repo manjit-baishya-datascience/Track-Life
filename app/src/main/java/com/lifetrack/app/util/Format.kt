@@ -1,0 +1,82 @@
+package com.lifetrack.app.util
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val IN = Locale("en", "IN")
+
+/** 12345650 paise -> "₹1,23,456.50" (Indian comma grouping). */
+fun formatMoney(paise: Long): String {
+    val nf = NumberFormat.getNumberInstance(IN)
+    val whole = paise % 100 == 0L
+    nf.minimumFractionDigits = if (whole) 0 else 2
+    nf.maximumFractionDigits = if (whole) 0 else 2
+    val text = nf.format(BigDecimal(kotlin.math.abs(paise)).movePointLeft(2))
+    return (if (paise < 0) "-₹" else "₹") + text
+}
+
+/** "1,250.50" -> 125050 paise. Returns null if the text is not a number. */
+fun parseMoney(text: String): Long? =
+    text.replace(",", "").trim().toBigDecimalOrNull()
+        ?.movePointRight(2)?.setScale(0, RoundingMode.HALF_UP)?.toLong()
+
+/** Paise -> plain text for an input box, e.g. "1250.5". */
+fun moneyInput(paise: Long?): String =
+    if (paise == null || paise == 0L) "" else BigDecimal(paise).movePointLeft(2).stripTrailingZeros().toPlainString()
+
+fun today(): Long = LocalDate.now().toEpochDay()
+
+private val dayMonth = DateTimeFormatter.ofPattern("d MMM", IN)
+private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", IN)
+private val weekday = DateTimeFormatter.ofPattern("EEEE, d MMMM", IN)
+
+fun formatDate(epochDay: Long): String {
+    val d = LocalDate.ofEpochDay(epochDay)
+    return when (epochDay - today()) {
+        0L -> "Today"
+        -1L -> "Yesterday"
+        1L -> "Tomorrow"
+        else -> d.format(if (d.year == LocalDate.now().year) dayMonth else dayMonthYear)
+    }
+}
+
+fun formatShortDate(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(dayMonth)
+fun formatLongDate(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(weekday)
+
+/** 510 -> "8:30 AM" */
+fun formatTime(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "%d:%02d %s".format(h12, m, if (h < 12) "AM" else "PM")
+}
+
+fun formatDateTime(millis: Long): String {
+    val dt = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
+    return formatDate(dt.toLocalDate().toEpochDay()) + ", " + formatTime(dt.hour * 60 + dt.minute)
+}
+
+/** Millis for a date + minutes after midnight, in the phone's time zone. */
+fun toMillis(epochDay: Long, minutes: Int): Long =
+    LocalDate.ofEpochDay(epochDay).atStartOfDay(ZoneId.systemDefault()).plusMinutes(minutes.toLong())
+        .toInstant().toEpochMilli()
+
+/**
+ * The budget month that contains [day]. With startDay = 4 a month runs from the 4th to the 3rd.
+ * Returns first and last day (both included).
+ */
+fun budgetPeriod(startDay: Int, day: Long = today()): Pair<Long, Long> {
+    val d = LocalDate.ofEpochDay(day)
+    fun startIn(month: LocalDate) = month.withDayOfMonth(startDay.coerceIn(1, month.lengthOfMonth()))
+    var start = startIn(d)
+    if (start.isAfter(d)) start = startIn(d.minusMonths(1))
+    val next = startIn(start.plusMonths(1).withDayOfMonth(1))
+    return start.toEpochDay() to next.toEpochDay() - 1
+}
